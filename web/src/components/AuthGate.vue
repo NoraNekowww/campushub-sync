@@ -1,7 +1,11 @@
 <template>
   <div
     data-testid="auth-gate"
-    class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-4 px-5 py-10"
+    class="relative z-10 flex min-h-screen flex-col items-center justify-center gap-4 px-5"
+    :style="{
+      paddingTop: 'calc(2.5rem + var(--safe-top, 0px))',
+      paddingBottom: 'calc(2.5rem + var(--safe-bottom, 0px))',
+    }"
   >
     <div class="rounded-2xl bg-white/75 px-5 py-3 text-center shadow-xs backdrop-blur-md dark:bg-slate-900/75">
       <div class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ appName }}</div>

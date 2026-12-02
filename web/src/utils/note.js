@@ -79,3 +79,13 @@ export function stripNoteLocation(note) {
 export function stripNoteMeta(note) {
   return splitNoteMeta(note).note
 }
+
+/**
+ * 判断纯备注文本是否过长（需要默认折叠并在卡片内提供展开/收起）。
+ */
+export function isLongNoteText(note, { maxChars = 60, maxLines = 2 } = {}) {
+  const text = note === null || note === undefined ? '' : String(note).trim()
+  if (!text) return false
+  if (text.length > maxChars) return true
+  return text.split(/\r?\n/).length > maxLines
+}

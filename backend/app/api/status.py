@@ -30,16 +30,16 @@ _STARTED_AT = time.time()
 async def app_version() -> JSONResponse:
     return JSONResponse(
         content={
-            "version": "3.0.3",
-            "tag": "v3.0.3",
-            "title": "CampusHub Android v3.0.3",
+            "version": "3.1.0",
+            "tag": "v3.1.0",
+            "title": "CampusHub Android v3.1.0",
             "download_url": "https://nzlab.online/schedule/CampusHub.apk",
             "github_download_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest/download/CampusHub.apk",
             "release_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest",
             "features": [
-                "修复详情弹窗、设置卡片内部标题出现异常方形磨砂框的问题（严格限定顶栏与底栏玻璃样式作用域）",
-                "修复首次打开登录页被背景模糊层遮挡导致看不清的问题（修正登录页层级并关闭登录态背景模糊）",
-                "清理服务端历史重复自建日程并增加短时防重入校验，解决标为重点后出现一标一未标两条日程的问题",
+                "课表过去课程改为截止到 7 天前：近 7 天内已上完的课程仍实时加载展示，7 天前课程停止渲染以节省性能",
+                "日程与 DDL 备注直接展示在线性列表卡片中，长备注自动折叠并支持点击展开/收起",
+                "全面屏 Edge-to-Edge 沉浸式适配：背景铺满挖孔区与底部手势条，交互元素自动避让安全区",
             ],
         },
         headers={

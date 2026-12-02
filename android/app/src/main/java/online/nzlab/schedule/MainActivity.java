@@ -34,6 +34,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import java.io.ByteArrayOutputStream;
@@ -53,6 +58,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -94,6 +100,10 @@ public class MainActivity extends AppCompatActivity {
     private final Set<String> pendingDiskWriteKeys = ConcurrentHashMap.newKeySet();
     private File nativeStoreDir;
     private final ConcurrentHashMap<String, java.net.CookieManager> casCookieJars = new ConcurrentHashMap<>();
+    private volatile int safeTopCss = 0;
+    private volatile int safeBottomCss = 0;
+    private volatile int safeLeftCss = 0;
+    private volatile int safeRightCss = 0;
 
     private final ActivityResultLauncher<Intent> fileChooserLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -122,10 +132,36 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 沉浸式深色状态栏与导航栏，消除启动白屏闪烁
-        setupImmersiveDarkBars();
+        // 全面屏 Edge-to-Edge：透明状态栏与导航栏，允许绘制到挖孔区，背景铺满整块屏幕
+        setupEdgeToEdge();
 
         setContentView(R.layout.activity_main);
+
+        View rootContainer = findViewById(R.id.rootContainer);
+        if (rootContainer != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(rootContainer, (v, windowInsets) -> {
+                Insets sysBars = windowInsets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                float density = getResources().getDisplayMetrics().density;
+                if (density <= 0f) density = 1f;
+
+                safeTopCss = Math.max(0, (int) Math.ceil(sysBars.top / density));
+                safeLeftCss = Math.max(0, (int) Math.ceil(sysBars.left / density));
+                safeRightCss = Math.max(0, (int) Math.ceil(sysBars.right / density));
+                if (ime.bottom > 0) {
+                    // 软键盘弹起时由底部 padding 托起 WebView 防止遮挡输入框，同时清零 Web 安全底边距避免双重留白
+                    safeBottomCss = 0;
+                    v.setPadding(0, 0, 0, ime.bottom);
+                } else {
+                    safeBottomCss = Math.max(0, (int) Math.ceil(sysBars.bottom / density));
+                    v.setPadding(0, 0, 0, 0);
+                }
+                pushSafeAreaInsetsToWebView();
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(rootContainer);
+        }
 
         prefs = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         nativeStoreDir = new File(getFilesDir(), "campushub_store");
@@ -306,20 +342,62 @@ public class MainActivity extends AppCompatActivity {
         cookieManager.flush();
     }
 
-    private void setupImmersiveDarkBars() {
+    private void setupEdgeToEdge() {
         Window window = getWindow();
-        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        window.clearFlags(
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                        | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        // 与前端浅色基底 #f8fafc 与纯白顶栏深度契合，消灭黑屏与深蓝屏跳变
-        window.setStatusBarColor(Color.parseColor("#f8fafc"));
-        window.setNavigationBarColor(Color.parseColor("#ffffff"));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            View decor = window.getDecorView();
-            decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = window.getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(lp);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
         }
+        applySystemBarIconTheme(false);
+    }
+
+    private void applySystemBarIconTheme(boolean isDarkTheme) {
+        Window window = getWindow();
+        View decor = window.getDecorView();
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decor);
+        if (controller != null) {
+            controller.setAppearanceLightStatusBars(!isDarkTheme);
+            controller.setAppearanceLightNavigationBars(!isDarkTheme);
+        }
+    }
+
+    private void pushSafeAreaInsetsToWebView() {
+        if (webView == null) return;
+        final int top = safeTopCss;
+        final int bottom = safeBottomCss;
+        final int left = safeLeftCss;
+        final int right = safeRightCss;
+        final String js = String.format(
+                Locale.US,
+                "(function(){try{var r=document.documentElement.style;" +
+                        "r.setProperty('--safe-top','%dpx');" +
+                        "r.setProperty('--safe-bottom','%dpx');" +
+                        "r.setProperty('--safe-left','%dpx');" +
+                        "r.setProperty('--safe-right','%dpx');" +
+                        "window.dispatchEvent(new CustomEvent('campushub:safe-area-changed',{detail:{top:%d,bottom:%d,left:%d,right:%d}}));" +
+                        "}catch(e){}})();",
+                top, bottom, left, right, top, bottom, left, right
+        );
+        webView.post(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(js, null);
+            }
+        });
     }
 
     /**
@@ -477,6 +555,7 @@ public class MainActivity extends AppCompatActivity {
                     "  } catch(e) {}" +
                     "})();";
             view.evaluateJavascript(backupScript, null);
+            pushSafeAreaInsetsToWebView();
         }
 
         @Override
@@ -755,6 +834,20 @@ public class MainActivity extends AppCompatActivity {
                     }
                 } catch (Exception ignored) {}
             });
+        }
+
+        @JavascriptInterface
+        public String getSafeAreaInsets() {
+            return String.format(
+                    Locale.US,
+                    "{\"top\":%d,\"bottom\":%d,\"left\":%d,\"right\":%d}",
+                    safeTopCss, safeBottomCss, safeLeftCss, safeRightCss
+            );
+        }
+
+        @JavascriptInterface
+        public void setSystemBarTheme(boolean isDark) {
+            runOnUiThread(() -> applySystemBarIconTheme(isDark));
         }
 
         @JavascriptInterface

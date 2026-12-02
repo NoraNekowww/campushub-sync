@@ -242,11 +242,39 @@ function releaseSwipe(closer) {
               <dt class="shrink-0 font-medium text-slate-600 dark:text-slate-400">来源</dt>
               <dd class="text-slate-800 dark:text-slate-200">{{ sourceLabel }}</dd>
             </div>
-            <div v-if="noteText && !event.teacher" class="col-span-2 flex gap-1.5">
+            <div v-if="courseExtraNote" class="col-span-2 flex gap-1.5">
               <dt class="shrink-0 font-medium text-slate-600 dark:text-slate-400">备注</dt>
-              <dd class="min-w-0 text-slate-800 dark:text-slate-200">{{ noteText }}</dd>
+              <dd class="min-w-0 whitespace-pre-wrap break-words text-slate-800 dark:text-slate-200">{{ courseExtraNote }}</dd>
             </div>
           </dl>
+
+          <!-- 日程与 DDL 备注（非课表折叠卡，直接在线性列表卡片内展示，过长自动折叠可展开） -->
+          <div
+            v-if="!collapsible && noteText"
+            class="mt-2 rounded-xl bg-slate-900/[0.04] px-2.5 py-1.5 text-xs leading-relaxed text-slate-600 dark:bg-white/[0.05] dark:text-slate-300"
+            :class="canCollapseNote ? 'cursor-pointer transition-colors hover:bg-slate-900/[0.07] dark:hover:bg-white/[0.08]' : ''"
+            data-testid="event-card-note"
+            @click.stop="canCollapseNote && toggleNoteExpanded()"
+          >
+            <p
+              ref="noteEl"
+              data-testid="event-card-note-text"
+              class="whitespace-pre-wrap break-words"
+              :class="shouldClampNote ? 'line-clamp-2' : ''"
+            >{{ noteText }}</p>
+            <button
+              v-if="canCollapseNote"
+              type="button"
+              data-testid="event-card-note-toggle"
+              class="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300"
+              :aria-expanded="noteExpanded"
+              @click.stop="toggleNoteExpanded"
+            >
+              <span>{{ noteExpanded ? '收起备注' : '展开备注' }}</span>
+              <ChevronUp v-if="noteExpanded" :size="12" />
+              <ChevronDown v-else :size="12" />
+            </button>
+          </div>
 
           <!-- 附件列表（离线模式存本机，直接按 data URL 打开） -->
           <div
@@ -276,12 +304,13 @@ function releaseSwipe(closer) {
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   Circle,
   Clock,
   GraduationCap,
@@ -293,7 +322,7 @@ import {
 } from 'lucide-vue-next'
 import { api } from '../api'
 import { countdown, durationLabel, formatMonthDayTime, periodLabel, periodsShort, timeLabel } from '../utils/datetime'
-import { splitNoteLocation } from '../utils/note'
+import { isLongNoteText, splitNoteLocation } from '../utils/note'
 import { isImportantEvent, openCustomEditor, toggleImportantEvent } from '../store'
 import { useBackHandler } from '../utils/backNavigation'
 
@@ -511,6 +540,49 @@ const sourceLabel = computed(() => SOURCE_LABELS[props.event.source] || '个人�
 const noteParts = computed(() => splitNoteLocation(props.event.description))
 const noteLocation = computed(() => props.event.location || noteParts.value.location)
 const noteText = computed(() => noteParts.value.note)
+const courseExtraNote = computed(() => {
+  const text = noteText.value
+  if (!text) return ''
+  if (props.event.teacher && text === `教师：${props.event.teacher}`) return ''
+  return text
+})
+
+const noteEl = ref(null)
+const noteExpanded = ref(false)
+const noteOverflows = ref(false)
+const canCollapseNote = computed(() => noteOverflows.value || isLongNoteText(noteText.value))
+const shouldClampNote = computed(() => canCollapseNote.value && !noteExpanded.value)
+
+function toggleNoteExpanded() {
+  if (!canCollapseNote.value) return
+  noteExpanded.value = !noteExpanded.value
+}
+
+function checkNoteOverflow() {
+  const el = noteEl.value
+  if (!el || collapsible.value || !noteText.value) return
+  if (shouldClampNote.value) {
+    if (el.scrollHeight > el.clientHeight + 2) {
+      noteOverflows.value = true
+    }
+    return
+  }
+  const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null
+  const lh = style ? parseFloat(style.lineHeight) : NaN
+  if (Number.isFinite(lh) && lh > 0 && el.scrollHeight > lh * 2 + 4) {
+    noteOverflows.value = true
+  }
+}
+
+onMounted(() => {
+  nextTick(checkNoteOverflow)
+})
+
+watch(noteText, () => {
+  noteExpanded.value = false
+  noteOverflows.value = false
+  nextTick(checkNoteOverflow)
+})
 const sourceIcon = computed(() => (props.event.source === 'tju_schedule' ? GraduationCap : props.event.source === 'custom' ? Pencil : CalendarDays))
 const isImportant = computed(() => isImportantEvent(props.event))
 

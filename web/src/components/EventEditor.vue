@@ -2,7 +2,11 @@
   <Teleport to="body">
     <div
       v-if="state.customEditor.open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/35 backdrop-blur-md animate-fade-in"
+      class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-950/35 backdrop-blur-md animate-fade-in"
+      :style="{
+        paddingTop: 'calc(1rem + var(--safe-top, 0px))',
+        paddingBottom: 'calc(1rem + var(--safe-bottom, 0px))',
+      }"
       @click.self="close"
     >
       <form

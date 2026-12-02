@@ -1,17 +1,17 @@
-# CampusHub Sync — Agent 交接手册（v3.0.3）
+# CampusHub Sync — Agent 交接手册（v3.1.0）
 
 > **给接手开发的同学 / Agent**：这份文档是唯一入口。先确认环境（§0），再按 §4–§6 开发发布，动手前务必读完 §7「红线与已知坑」。
 >
 > | 项 | 值 |
 > |---|---|
-> | 当前版本 | `v3.0.3`（Android `versionCode 104`，`sw.js` `campushub-v104`） |
-> | 下一版 | `v3.0.4`（versionCode `105`） |
+> | 当前版本 | `v3.1.0`（Android `versionCode 105`，`sw.js` `campushub-v105`） |
+> | 下一版 | `v3.1.1`（versionCode `106`） |
 > | 生产地址 | `https://nzlab.online/schedule/` |
 > | APK 直链 | `https://nzlab.online/schedule/CampusHub.apk` |
 > | 源码仓库 | `https://github.com/NoraNekowww/campushub-sync`（分支 `main`） |
 > | 本地工作区 | `E:\Agent_Workspace_Isolated\campussync` |
 > | VPS | `root@108.186.202.38`（SSH 若直连失败可走本地 Clash SOCKS5 `127.0.0.1:7897`） |
-> | 更新日期 | 2026-11-27 |
+> | 更新日期 | 2026-12-02 |
 
 ---
 

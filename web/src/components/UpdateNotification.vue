@@ -56,7 +56,11 @@
     >
       <div
         v-if="showModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm"
+        :style="{
+          paddingTop: 'calc(1rem + var(--safe-top, 0px))',
+          paddingBottom: 'calc(1rem + var(--safe-bottom, 0px))',
+        }"
         data-testid="update-modal-dialog"
         role="dialog"
         aria-modal="true"
@@ -139,7 +143,7 @@ import { BellOff, Download, Rocket, Sparkles, X } from 'lucide-vue-next'
 import { API_BASE, api } from '../api'
 import { useBackHandler } from '../utils/backNavigation'
 
-const CURRENT_VERSION = '3.0.3'
+const CURRENT_VERSION = '3.1.0'
 const DISMISSED_KEY = 'campushub.dismissed_update'
 const POPUP_SEEN_KEY = 'campushub.popup_seen_version'
 

@@ -3,6 +3,11 @@
     data-testid="app-header"
     class="sticky top-0 z-20 border-b border-white/60 bg-white/70 backdrop-blur-xl
            dark:border-white/10 dark:bg-slate-950/70 [transform:translateZ(0)]"
+    :style="{
+      paddingTop: 'var(--safe-top, 0px)',
+      paddingLeft: 'var(--safe-left, 0px)',
+      paddingRight: 'var(--safe-right, 0px)',
+    }"
   >
     <!-- 搜索模式：整条顶部栏让给搜索，标题 / 按钮一起让位 -->
     <div v-if="searching" class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-1">

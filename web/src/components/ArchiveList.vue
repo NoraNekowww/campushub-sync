@@ -23,10 +23,11 @@
       data-testid="history-day-group"
     >
       <header
-        class="sticky top-[41px] z-10 mx-0 my-1 flex items-center gap-2 rounded-xl
+        class="sticky z-10 mx-0 my-1 flex items-center gap-2 rounded-xl
                border border-white/60 bg-white/50 px-3.5 py-1.5 text-xs font-bold
                uppercase tracking-wide text-slate-900 shadow-xs backdrop-blur-md
                dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-100"
+        :style="{ top: 'calc(41px + var(--safe-top, 0px))' }"
       >
         <span>{{ group.label }}</span>
         <span class="ml-auto font-semibold normal-case tracking-normal text-slate-600 dark:text-slate-300">

@@ -2,7 +2,11 @@
   <Teleport to="body">
     <div
       v-if="state.todoQuickAdd.open"
-      class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-4 backdrop-blur-md animate-fade-in sm:items-center"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 px-4 backdrop-blur-md animate-fade-in sm:items-center"
+      :style="{
+        paddingTop: 'calc(1rem + var(--safe-top, 0px))',
+        paddingBottom: 'calc(1rem + var(--safe-bottom, 0px))',
+      }"
       @click.self="closeTodoQuickAdd"
     >
       <form

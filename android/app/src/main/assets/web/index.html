@@ -17,15 +17,28 @@
     <meta name="apple-mobile-web-app-title" content="CampusHub" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
-      // Apply the stored theme before first paint to avoid a flash of the wrong scheme.
+      // Apply the stored theme and native safe-area insets before first paint to avoid flicker.
       try {
         var stored = localStorage.getItem('campushub.theme')
         var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.classList.toggle('dark', dark)
+        if (window.NativeAuthBridge) {
+          if (typeof window.NativeAuthBridge.setSystemBarTheme === 'function') {
+            window.NativeAuthBridge.setSystemBarTheme(dark)
+          }
+          if (typeof window.NativeAuthBridge.getSafeAreaInsets === 'function') {
+            var insets = JSON.parse(window.NativeAuthBridge.getSafeAreaInsets() || '{}')
+            var rs = document.documentElement.style
+            if (typeof insets.top === 'number') rs.setProperty('--safe-top', insets.top + 'px')
+            if (typeof insets.bottom === 'number') rs.setProperty('--safe-bottom', insets.bottom + 'px')
+            if (typeof insets.left === 'number') rs.setProperty('--safe-left', insets.left + 'px')
+            if (typeof insets.right === 'number') rs.setProperty('--safe-right', insets.right + 'px')
+          }
+        }
       } catch (e) {}
     </script>
-    <script type="module" crossorigin src="/schedule/assets/index-CuOR_uey.js"></script>
-    <link rel="stylesheet" crossorigin href="/schedule/assets/index-BXGYyW7T.css">
+    <script type="module" crossorigin src="/schedule/assets/index-BktrZKdu.js"></script>
+    <link rel="stylesheet" crossorigin href="/schedule/assets/index-C5LK0hJ6.css">
   </head>
   <body>
     <div id="app"></div>

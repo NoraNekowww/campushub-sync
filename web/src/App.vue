@@ -38,7 +38,16 @@
 
       <main
         class="relative z-10"
-        :class="state.view === 'week' ? 'w-full p-0' : 'mx-auto max-w-3xl pb-28 pt-3'"
+        :class="state.view === 'week' ? 'w-full p-0' : 'mx-auto max-w-3xl pt-3'"
+        :style="
+          state.view === 'week'
+            ? undefined
+            : {
+                paddingBottom: 'calc(7rem + var(--safe-bottom, 0px))',
+                paddingLeft: 'var(--safe-left, 0px)',
+                paddingRight: 'var(--safe-right, 0px)',
+              }
+        "
       >
         <AgendaView v-show="state.view === 'agenda'" />
         <WeekView v-show="state.view === 'week'" />
@@ -60,7 +69,11 @@
       leave-active-class="transition duration-150 ease-in"
       leave-to-class="translate-y-2 opacity-0"
     >
-      <div v-if="state.toast" class="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4">
+      <div
+        v-if="state.toast"
+        class="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4"
+        :style="{ bottom: 'calc(6rem + var(--safe-bottom, 0px))' }"
+      >
         <div class="toast pointer-events-auto flex items-center gap-2" :class="toastClass">
           <span>{{ state.toast.text }}</span>
           <button

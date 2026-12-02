@@ -394,6 +394,11 @@ function applyTheme(mode) {
   const dark = mode === 'dark' || (mode === 'auto' && prefersDark)
   state.isDarkTheme = dark
   document.documentElement.classList.toggle('dark', dark)
+  try {
+    if (typeof window !== 'undefined' && window.NativeAuthBridge?.setSystemBarTheme) {
+      window.NativeAuthBridge.setSystemBarTheme(dark)
+    }
+  } catch {}
 }
 
 export function applyBackgroundClass() {

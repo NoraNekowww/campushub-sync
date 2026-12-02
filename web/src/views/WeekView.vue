@@ -217,8 +217,9 @@ import {
   state,
   upsertServerEventsIntoStore,
 } from '../store'
-import { dayKey, minutesOfDay, timeLabel, todayKey, weekWindow } from '../utils/datetime'
+import { dayKey, minutesOfDay, timeLabel, weekWindow } from '../utils/datetime'
 import { projectColumnSnap, resolveScrollAxis } from '../utils/scrollLock'
+import { PAST_COURSE_RENDER_DAYS, shouldRenderWeekEvent } from '../utils/weekRender'
 
 /* 全天可滚动范围：00:00 - 24:00；默认首屏可视锚定范围：08:00 - 22:00（完整涵盖 8:00 至晚 21:40 第12节） */
 const FULL_DAY_START = 0
@@ -235,9 +236,9 @@ const selectedId = ref(null)
 const scroller = ref(null)
 const dayHeaderEl = ref(null)
 
-/* 全屏视口高度测量：顶栏约 41px + 底栏约 47px = 88px */
+/* 全屏视口高度测量：顶栏约 41px + 底栏约 47px = 88px，再扣减安全区 */
 const scrollerViewportStyle = {
-  height: 'calc(100dvh - 88px - env(safe-area-inset-bottom, 0px))',
+  height: 'calc(100dvh - 88px - var(--safe-top, 0px) - var(--safe-bottom, 0px))',
 }
 
 const visibleBodyHeight = ref(560)
@@ -269,9 +270,11 @@ const nowPct = computed(() => pct(nowMinutes.value))
 const WEEKS_PAST = 2
 const WEEKS_FUTURE = 6
 
+const todayStr = computed(() => dayKey(now.value))
+
 const multiWeekWindow = computed(() => {
-  const nowTs = Date.now()
-  const today = todayKey()
+  const today = todayStr.value
+  const nowTs = Date.parse(`${today}T12:00:00+08:00`)
   const allDays = []
   for (let w = -WEEKS_PAST; w <= WEEKS_FUTURE; w++) {
     const anchor = new Date(nowTs + w * 7 * 86400000)
@@ -296,10 +299,10 @@ const multiWeekWindow = computed(() => {
 /* 统一以全局唯一事件库 state.events 单趟分桶渲染，O(N) 避免 63×N 重复过滤与模板期重复计算 */
 const days = computed(() => {
   const sourceEvents = Array.isArray(state.events) ? state.events : []
+  const today = todayStr.value
   const buckets = new Map()
   for (const event of sourceEvents) {
-    if (!event || event.hidden || event.is_undated) continue
-    if (event.is_deadline && event.status === 'completed') continue
+    if (!shouldRenderWeekEvent(event, today, PAST_COURSE_RENDER_DAYS)) continue
     if (!matchesQuery(event)) continue
     const k = dayKey(event.start_time)
     if (!k) continue
@@ -688,6 +691,7 @@ async function loadWeek(force = false) {
 }
 
 const handleGlobalFocusToday = () => focusToday('smooth', { resetVertical: true })
+const handleSafeAreaChanged = () => measureViewport()
 
 /* 单轴意图锁定滑动引擎：根据初始滑动手势方向锁定纯水平或纯竖直，绝不斜向漂移 */
 let lockedAxis = null
@@ -841,6 +845,7 @@ onMounted(() => {
   }
   if (typeof window !== 'undefined') {
     window.addEventListener('campushub:focus-today', handleGlobalFocusToday)
+    window.addEventListener('campushub:safe-area-changed', handleSafeAreaChanged)
   }
 })
 
@@ -865,6 +870,7 @@ onUnmounted(() => {
   if (scrollRaf) cancelAnimationFrame(scrollRaf)
   if (typeof window !== 'undefined') {
     window.removeEventListener('campushub:focus-today', handleGlobalFocusToday)
+    window.removeEventListener('campushub:safe-area-changed', handleSafeAreaChanged)
   }
 })
 </script>

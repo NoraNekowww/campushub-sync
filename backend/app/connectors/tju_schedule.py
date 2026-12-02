@@ -282,7 +282,7 @@ class ClassEntry:
         semester: Semester,
         now: Optional[datetime] = None,
         horizon_days: int = 120,
-        past_days: int = 1,
+        past_days: int = 8,
     ) -> list[Event]:
         now = as_aware(now) or utcnow()
         horizon = now + timedelta(days=horizon_days)
@@ -396,7 +396,7 @@ def expand_raw(
     raw: RawEvent,
     tz_name: str = "Asia/Shanghai",
     horizon_days: int = 120,
-    past_days: int = 1,
+    past_days: int = 8,
     semester_name: str = "",
 ) -> list[Event]:
     """Materialise a parsed ICS event, expanding simple weekly/daily RRULEs."""

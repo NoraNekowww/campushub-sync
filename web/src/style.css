@@ -4,6 +4,10 @@
 
 :root {
   color-scheme: light;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   --brand-50: 243 246 251;
   --brand-100: 228 235 245;
   --brand-200: 206 218 236;
@@ -27,8 +31,17 @@ body,
 
 body {
   @apply bg-slate-100 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
-  /* iOS standalone safe areas */
-  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.fab-safe-pos {
+  bottom: calc(5rem + var(--safe-bottom, 0px));
+  right: calc(1rem + var(--safe-right, 0px));
+}
+@media (min-width: 640px) {
+  .fab-safe-pos {
+    bottom: calc(1.5rem + var(--safe-bottom, 0px));
+    right: calc(1.5rem + var(--safe-right, 0px));
+  }
 }
 
 /* 当开启自定义背景图时，让 body 和 #app 背景透明，使底层的全局背景图无遮挡穿透显现 */

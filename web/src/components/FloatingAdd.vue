@@ -5,9 +5,9 @@
     「可办」页上同一个圆钮换成极简新建：只填标题 + 备注。
   -->
   <button
-    class="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full
+    class="fab-safe-pos fixed z-40 flex h-14 w-14 items-center justify-center rounded-full
            bg-brand-600 text-white transition
-           hover:bg-brand-700 active:scale-95 sm:bottom-6 sm:right-6"
+           hover:bg-brand-700 active:scale-95"
     :style="{ boxShadow: '0 10px 26px -4px rgba(var(--brand-500), 0.42)' }"
     :title="isTodoView ? '新建可办事项' : '新建日程'"
     :aria-label="isTodoView ? '新建可办事项' : '新建日程'"
