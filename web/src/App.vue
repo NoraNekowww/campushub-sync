@@ -126,11 +126,10 @@ const activeBgUrl = computed(() => getCachedActiveBgUrl())
 
 const bgLayerStyle = computed(() => {
   const cfg = state.backgroundConfig || {}
-  const isWeek = state.view === 'week' && !showGate.value
   const rawOpacity = Number(cfg.opacity ?? 75) / 100
-  const opacity = (isWeek ? Math.max(0.62, rawOpacity) : Math.max(0.75, rawOpacity)).toFixed(2)
-  // 课表全屏模式下背景启用高斯模糊（>= 20px），登录页及非课表页保持背景清晰锐利（由配置 blur 决定，默认 0）
-  const blurPx = isWeek ? Math.max(20, Number(cfg.blur ?? 0)) : Number(cfg.blur ?? 0)
+  const opacity = Math.max(0.75, rawOpacity).toFixed(2)
+  // 保持底层壁纸锐利清晰（默认 0px），让 Win7 Aero 玻璃卡片实时折射清晰的壁纸轮廓与光泽
+  const blurPx = Number(cfg.blur ?? 0)
   return {
     opacity,
     filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
@@ -140,11 +139,9 @@ const bgLayerStyle = computed(() => {
 
 const bgOverlayClass = computed(() => {
   if (state.view === 'week' && !showGate.value) {
-    return state.isDarkTheme
-      ? 'bg-slate-950/45 backdrop-blur-md'
-      : 'bg-slate-900/[0.14] backdrop-blur-md'
+    return state.isDarkTheme ? 'bg-slate-950/32' : 'bg-slate-900/[0.08]'
   }
-  return state.isDarkTheme ? 'bg-slate-950/30' : 'bg-slate-900/[0.06]'
+  return state.isDarkTheme ? 'bg-slate-950/28' : 'bg-slate-900/[0.05]'
 })
 
 const toastClass = computed(() => {

@@ -188,15 +188,16 @@ await check('static CSS and template checks enforce GPU crash fixes & light-mode
   assert(styleCss.includes('nav[data-testid="bottom-nav"]'), 'nav glass must scope to data-testid="bottom-nav"')
   assert(!/(?:frosted-glass-active|has-custom-bg)\s+(?:header|nav)\s*[,{]/m.test(styleCss), 'must not apply glass to unscoped header/nav')
   assert(styleCss.includes('.week-col-in-view [data-testid="class-block"]'), 'blur must be viewport-scoped via .week-col-in-view')
-  assert(styleCss.includes('backdrop-filter: blur(22px)'), 'timetable glass cards must use blur(22px)')
-  assert(styleCss.includes('rgba(255, 255, 255, 0.36)'), 'light-mode normal frosted card specular gradient missing')
-  assert(styleCss.includes('rgba(255, 255, 255, 0.34)'), 'light-mode event card translucent specular gradient missing')
+  assert(styleCss.includes('backdrop-filter: blur(10px)'), 'timetable glass cards must use optical blur(10px)')
+  assert(styleCss.includes('rgba(255, 255, 255, 0.44)'), 'light-mode Aero frosted card specular gradient missing')
+  assert(styleCss.includes('rgba(255, 255, 255, 0.42)'), 'light-mode Aero event card translucent specular gradient missing')
+  assert(!/\.week-day-col\s*\{[^}]*contain:\s*layout\s+paint/i.test(styleCss), '.week-day-col must not use contain: layout paint (breaks backdrop-filter)')
 
   assert(appVue.includes('!showGate.value'), 'App.vue must disable week-view blur while AuthGate is visible')
   assert(authVue.includes('relative z-10'), 'AuthGate must sit above global-bg-layer (z-10 > z-0)')
 
-  assert(appVue.includes("bg-slate-900/[0.14] backdrop-blur-md"), 'App.vue must dim light-mode week background with nested blur')
-  assert(appVue.includes("bg-slate-900/[0.06]"), 'App.vue non-week light background must stay crisp and unblurred')
+  assert(appVue.includes("bg-slate-900/[0.08]"), 'App.vue must keep light-mode week background crisp for Aero refraction')
+  assert(appVue.includes("bg-slate-900/[0.05]"), 'App.vue non-week light background must stay crisp and unblurred')
   assert(!appVue.includes("bg-white/30 backdrop-blur-xl"), 'App.vue must remove bright white/30 overlay')
   assert(!appVue.includes('saturate(125%)'), 'App.vue bgLayerStyle must use single-kernel blur')
 

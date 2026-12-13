@@ -123,19 +123,19 @@ function cnNum(str) {
 /** 给 12 小时制补上下午：下午/晚上 +12（同时把时段词一起吃掉，避免污染标题） */
 /* 午别词：「晚上 8 点半」也会被写成「晚8点半」「今晚八点半」，单字「晚/早」必须一起认。
    放在最后按长度倒序匹配，避免「晚上」被「晚」抢先吃掉。 */
-const MERIDIEM_TAIL_RE = /(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜间|今早|明早|今晚|明晚|晚|早)$/
+const MERIDIEM_TAIL_RE = /(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜间|今早|明早|今晚|明晚|晚|早)\s*$/
 
-/** 从 idx 往前找最近的午别词（窗口放宽到 6 字，覆盖「明天晚上」这种复合写法） */
+/** 从 idx 往前找最近的午别词（窗口放宽到 8 字，覆盖「明天晚上」以及词与数字间的空格） */
 function meridiemBefore(text, idx) {
-  const before = text.slice(Math.max(0, idx - 6), idx)
+  const before = text.slice(Math.max(0, idx - 8), idx)
   const m = before.match(MERIDIEM_TAIL_RE)
   return m ? m[0] : ''
 }
 
-function applyMeridiem(hour, text, matchedStart) {
-  const word = meridiemBefore(text, matchedStart)
+function applyMeridiemWord(hour, rawWord) {
+  const word = String(rawWord || '').trim()
   // 明早/今早 属于上午，不 +12
-  if (word && /^(上午|早上|早晨|早)$/.test(word)) {
+  if (word && /^(上午|早上|早晨|今早|明早|早)$/.test(word)) {
     if (hour === 12) return 0
     return hour
   }
@@ -146,6 +146,10 @@ function applyMeridiem(hour, text, matchedStart) {
   if (word === '中午' && hour < 11) return hour + 12
   if (word === '凌晨' && hour === 12) return 0
   return hour
+}
+
+function applyMeridiem(hour, text, matchedStart) {
+  return applyMeridiemWord(hour, meridiemBefore(text, matchedStart))
 }
 
 /** 把紧贴在时间前面的「下午/晚上/今晚」并入匹配范围 */
@@ -164,40 +168,50 @@ function parseTime(text) {
 }
 
 function parseTimeRaw(text) {
-  // 14:00-15:35 / 14:00~15:35 / 14：00 到 15：35
+  // 14:00-15:35 / 下午2:30-4:00 / 上午11:00-下午2:00 / 14：00 到 15：35
   let m = text.match(
-    /(\d{1,2})\s*[:：]\s*(\d{2})\s*(?:-|~|～|—|至|到)\s*(\d{1,2})\s*[:：]\s*(\d{2})/,
+    /(\d{1,2})\s*[:：]\s*(\d{2})\s*(?:-|~|～|—|至|到)\s*(?:(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜间|早|晚)\s*)?(\d{1,2})\s*[:：]\s*(\d{2})/,
   )
   if (m) {
-    const h1 = Number(m[1])
-    let h2 = Number(m[3])
-    if (h2 < h1) h2 += 12
-    return {
-      start: fmtTime(h1, Number(m[2])),
-      end: fmtTime(h2, Number(m[4])),
-      matched: m[0],
+    const idx = text.indexOf(m[0])
+    const startWord = meridiemBefore(text, idx)
+    const h1 = applyMeridiemWord(Number(m[1]), startWord)
+    const m1 = Number(m[2])
+    let h2 = applyMeridiemWord(Number(m[4]), m[3] || startWord)
+    const m2 = Number(m[5])
+    if (h1 <= 23 && m1 <= 59 && Number(m[4]) <= 23 && m2 <= 59) {
+      if ((h2 < h1 || (h2 === h1 && m2 < m1)) && h2 + 12 <= 23) h2 += 12
+      if (h2 <= 23) {
+        return {
+          start: fmtTime(h1, m1),
+          end: fmtTime(h2, m2),
+          matched: m[0],
+        }
+      }
     }
   }
-  // 下午2点到4点 / 14:00 到 15:00 / 2点-4点 / 八点半到十点
+  // 下午2点到4点 / 上午11点到下午2点 / 下午1点30到3点15 / 八点半到十点
   m = text.match(
-    /(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时]\s*(半|\d{1,2}\s*分)?\s*(?:-|~|～|—|至|到)\s*(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时]\s*(半|\d{1,2}\s*分)?/,
+    /(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时](?:\s*(半|\d{1,2}\s*分)|(\d{1,2}))?(?![\d点時时:：])\s*(?:-|~|～|—|至|到)\s*(?:(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|夜里|夜间|早|晚)\s*)?(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时](?:\s*(半|\d{1,2}\s*分)|(\d{1,2}))?(?![\d:：])/,
   )
   if (m) {
-    let h1 = cnNum(m[1])
-    let h2 = cnNum(m[3])
     const idx = text.indexOf(m[0])
-    h1 = applyMeridiem(h1, text, idx)
-    h2 = applyMeridiem(h2, text, idx)
+    const startWord = meridiemBefore(text, idx)
+    const h1 = applyMeridiemWord(cnNum(m[1]), startWord)
+    let h2 = applyMeridiemWord(cnNum(m[5]), m[4] || startWord)
     const minuteOf = (g) => {
       if (!g) return 0
       if (g === '半') return 30
-      return Number(g.replace(/[^\d]/g, '')) || 0
+      const val = Number(g.replace(/[^\d]/g, ''))
+      return Number.isFinite(val) && val <= 59 ? val : 0
     }
-    let m1 = minuteOf(m[2])
-    let m2 = minuteOf(m[4])
+    const m1 = minuteOf(m[2] || m[3])
+    const m2 = minuteOf(m[6] || m[7])
     // 晚上八点半到十点：结束点没写午别，跟着开始点走，别掉回早上
-    if (h2 < h1 || (h2 === h1 && m2 < m1)) h2 += 12
-    return { start: fmtTime(h1, m1), end: fmtTime(h2, m2), matched: m[0] }
+    if ((h2 < h1 || (h2 === h1 && m2 < m1)) && h2 + 12 <= 23) h2 += 12
+    if (h1 <= 23 && h2 <= 23) {
+      return { start: fmtTime(h1, m1), end: fmtTime(h2, m2), matched: m[0] }
+    }
   }
   // 14:00 / 14：00（前面带「晚/晚上/下午」时要补成 20:30）
   m = text.match(/(\d{1,2})\s*[:：]\s*(\d{2})/)
@@ -210,16 +224,26 @@ function parseTimeRaw(text) {
       return { start: fmtTime(h, mi), end: '', matched: m[0] }
     }
   }
-  // 下午2点 / 两点半 / 14点30分
-  m = text.match(/(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时]\s*(半|\d{1,2}\s*分)?/)
+  // 下午2点 / 两点半 / 14点30分 / 下午1点30
+  m = text.match(/(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*[点時时](?:\s*(半|\d{1,2}\s*分)|(\d{1,2}))?(?![\d:：])/)
   if (m) {
     let h = cnNum(m[1])
     let mi = 0
-    if (m[2] === '半') mi = 30
-    else if (m[2]) mi = Number(m[2].replace(/[^\d]/g, '')) || 0
-    const idx = text.indexOf(m[0])
+    let matchedText = m[0]
+    const minToken = m[2] || m[3]
+    if (minToken === '半') {
+      mi = 30
+    } else if (minToken) {
+      const parsedMin = Number(minToken.replace(/[^\d]/g, ''))
+      if (Number.isFinite(parsedMin) && parsedMin <= 59) {
+        mi = parsedMin
+      } else {
+        matchedText = matchedText.slice(0, matchedText.length - minToken.length).trimEnd()
+      }
+    }
+    const idx = text.indexOf(matchedText)
     h = applyMeridiem(h, text, idx)
-    if (h <= 23) return { start: fmtTime(h, mi), end: '', matched: m[0] }
+    if (h <= 23) return { start: fmtTime(h, mi), end: '', matched: matchedText }
   }
   return null
 }

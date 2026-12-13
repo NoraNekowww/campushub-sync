@@ -103,5 +103,29 @@ check('g7', parseScheduleText('这个周末要把论文写完', NOW).title, '论
 check('g8', parseScheduleText('记得11月25号之前把实验报告交了', NOW).title, '实验报告')
 check('g9', parseScheduleText('今晚八点半 宿舍楼下取外卖', NOW).title, '宿舍楼下取外卖')
 
+// ─── 下午/晚上时段 + 口语分钟（v3.1.1 修复串上午 Bug）
+const pm1 = parseScheduleText('下午2:30-4:00开会', NOW)
+check('pm1.start', pm1.start, '14:30')
+check('pm1.end', pm1.end, '16:00')
+check('pm1.kind', pm1.kind, 'class')
+
+const pm2 = parseScheduleText('下午 2:00-3:30 组会', NOW)
+check('pm2.start', pm2.start, '14:00')
+check('pm2.end', pm2.end, '15:30')
+
+const pm3 = parseScheduleText('明天下午1点30，在48教学楼202 PLC实验室上课', NOW)
+check('pm3.date', pm3.date, '2026-11-12')
+check('pm3.start', pm3.start, '13:30')
+check('pm3.location', pm3.location, '48教学楼202')
+check('pm3.title', pm3.title, 'PLC实验室上课')
+
+const pm4 = parseScheduleText('上午11:00-下午2:00 活动', NOW)
+check('pm4.start', pm4.start, '11:00')
+check('pm4.end', pm4.end, '14:00')
+
+const pm5 = parseScheduleText('下午 3点 开会', NOW)
+check('pm5.start', pm5.start, '15:00')
+check('pm5.kind', pm5.kind, 'class')
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

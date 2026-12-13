@@ -11,8 +11,8 @@
         <!-- 顶部吸顶星期栏：上下滑动浏览 0:00–24:00 时固定在顶栏下方，左右滑动与列完美硬件同步 -->
         <div
           ref="dayHeaderEl"
-          class="sticky top-0 z-30 grid border-b border-white/45 bg-white/35 backdrop-blur-xl
-                 dark:border-white/10 dark:bg-slate-950/45"
+          class="sticky top-0 z-30 grid border-b border-white/45 bg-white/20 backdrop-blur-md
+                 dark:border-white/15 dark:bg-slate-950/35"
           :style="gridStyle"
         >
           <div

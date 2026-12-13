@@ -12,7 +12,8 @@ function releaseSwipe(closer) {
 
 <template>
   <div
-    class="swipe-row relative overflow-hidden rounded-2xl"
+    class="swipe-row relative rounded-2xl"
+    :class="(dragging || offset !== 0) ? 'overflow-hidden' : ''"
     data-testid="event-card-row"
     @focusin="revealForFocus"
   >
@@ -64,7 +65,12 @@ function releaseSwipe(closer) {
       </button>
     </div>
 
-    <div class="swipe-pane rounded-2xl overflow-hidden" :style="allowDelete ? cardStyle : null" data-testid="event-swipe-pane">
+    <div
+      class="swipe-pane rounded-2xl"
+      :class="(dragging || offset !== 0) ? 'overflow-hidden' : ''"
+      :style="allowDelete ? cardStyle : null"
+      data-testid="event-swipe-pane"
+    >
       <article
         ref="cardEl"
         class="card relative overflow-hidden rounded-2xl transition-[border-color,background-color,box-shadow] duration-150"
@@ -407,13 +413,19 @@ let movedDuringDrag = false
 // 拖过之后那一次 click 不该落到卡片里的按钮上
 let swallowClick = false
 
-const cardStyle = computed(() => ({
-  transform: `translate3d(${offset.value}px, 0, 0)`,
-  transition: dragging.value ? 'none' : 'transform 180ms ease',
-  willChange: dragging.value ? 'transform' : 'auto',
-  // 横向手势归我们，纵向留给页面滚动
-  touchAction: 'pan-y',
-}))
+const cardStyle = computed(() => {
+  if (!dragging.value && offset.value === 0) {
+    // 静止态不加 transform / will-change，防止 Chromium/WebView 建立 Backdrop Root 阻断卡片透明磨砂折射
+    return { touchAction: 'pan-y' }
+  }
+  return {
+    transform: `translate3d(${offset.value}px, 0, 0)`,
+    transition: dragging.value ? 'none' : 'transform 180ms ease',
+    willChange: dragging.value ? 'transform' : 'auto',
+    // 横向手势归我们，纵向留给页面滚动
+    touchAction: 'pan-y',
+  }
+})
 
 /* 只有落在输入控件上才不接管手势：手指从「划掉」「编辑」上开始滑也应该能滑开，
    那一次点击会被 swallowClick 吃掉（拖过之后不该再触发按钮）。 */

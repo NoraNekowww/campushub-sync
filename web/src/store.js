@@ -1337,9 +1337,7 @@ export function closeTodoQuickAdd() {
 export async function saveQuickTodo({ title, description = '' } = {}) {
   const name = String(title || '').trim()
   if (!name) return null
-  const now = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  const localStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:00`
+  const localStamp = formatShanghaiIso(new Date())
   // 极简新建永远新建一条，别被上一次编辑的对象带偏
   state.customEditor.event = null
   const saved = await saveCustomEvent({
@@ -1456,7 +1454,12 @@ export async function saveCustomEvent(payload) {
       return targetResult
     }
 
-    const patchPayload = { ...payload, client_updated_at: nowIso }
+    const patchPayload = {
+      ...payload,
+      start_time: normalizedStart,
+      end_time: normalizedEnd,
+      client_updated_at: nowIso,
+    }
     const qid = appendSyncQueue({ type: 'patch', id: existing.id, payload: patchPayload })
     if (isMobileNativeApp()) {
       notify('已更新日程', 'ok')
@@ -1581,6 +1584,8 @@ export async function saveCustomEvent(payload) {
 
   const createPayload = {
     ...payload,
+    start_time: createdItems[0]?.start_time || payload.start_time,
+    end_time: createdItems[0]?.end_time ?? payload.end_time,
     client_id: clientIds[0],
     client_ids: isRecurring ? clientIds : undefined,
     client_updated_at: nowIso,

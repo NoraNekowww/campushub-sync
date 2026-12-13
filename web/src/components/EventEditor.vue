@@ -111,10 +111,31 @@
               <span class="text-slate-500 dark:text-slate-400">截止日期</span>
               <input v-model="form.date" type="date" class="input" required data-testid="custom-date" />
             </label>
-            <label class="block space-y-1 text-xs">
-              <span class="text-slate-500 dark:text-slate-400">截止时间</span>
-              <input v-model="form.start" type="time" class="input" required data-testid="custom-deadline-time" />
-            </label>
+            <div class="block space-y-1 text-xs" data-testid="custom-deadline-time">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-slate-500 dark:text-slate-400">截止时间</span>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">24h · {{ startPeriodHint }}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <select
+                  v-model="startHour"
+                  aria-label="截止小时（24小时制）"
+                  data-testid="custom-start-hour"
+                  class="input min-w-0 flex-1 !px-2 text-center font-mono"
+                >
+                  <option v-for="h in HOUR_OPTIONS" :key="h" :value="h">{{ h }} 时</option>
+                </select>
+                <span class="font-mono text-slate-400">:</span>
+                <select
+                  v-model="startMinute"
+                  aria-label="截止分钟"
+                  data-testid="custom-start-minute"
+                  class="input min-w-0 flex-1 !px-2 text-center font-mono"
+                >
+                  <option v-for="m in MINUTE_OPTIONS" :key="m" :value="m">{{ m }}</option>
+                </select>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -132,10 +153,31 @@
 
         <!-- 课程/时间段活动模式下：开始时间与活动时长并排（待办 DDL 已在上面并排完，不重复出现） -->
         <div v-if="form.kind !== 'deadline'" class="grid grid-cols-2 gap-2">
-          <label class="block space-y-1 text-xs">
-            <span class="text-slate-500 dark:text-slate-400">开始时间</span>
-            <input v-model="form.start" type="time" class="input" required />
-          </label>
+          <div class="block space-y-1 text-xs" data-testid="custom-activity-time">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-slate-500 dark:text-slate-400">开始时间</span>
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">24h · {{ startPeriodHint }}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <select
+                v-model="startHour"
+                aria-label="开始小时（24小时制）"
+                data-testid="custom-start-hour"
+                class="input min-w-0 flex-1 !px-2 text-center font-mono"
+              >
+                <option v-for="h in HOUR_OPTIONS" :key="h" :value="h">{{ h }} 时</option>
+              </select>
+              <span class="font-mono text-slate-400">:</span>
+              <select
+                v-model="startMinute"
+                aria-label="开始分钟"
+                data-testid="custom-start-minute"
+                class="input min-w-0 flex-1 !px-2 text-center font-mono"
+              >
+                <option v-for="m in MINUTE_OPTIONS" :key="m" :value="m">{{ m }}</option>
+              </select>
+            </div>
+          </div>
           <label class="block space-y-1 text-xs">
             <span class="text-slate-500 dark:text-slate-400">活动时长</span>
             <select
@@ -439,6 +481,43 @@ const removeLabel = computed(() => {
 })
 /* 下拉里能选的档位；反推时长时也往这些档位上靠，免得算出个 1.4999 选不中 */
 const DURATION_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 6, 8]
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
+
+function normalizeHhmm(value, fallback = '09:00') {
+  const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})/)
+  if (!m) return fallback
+  const h = Math.min(23, Math.max(0, Number(m[1])))
+  const min = Math.min(59, Math.max(0, Number(m[2])))
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
+}
+
+const startHour = computed({
+  get() {
+    return normalizeHhmm(form.start, form.kind === 'deadline' ? '21:00' : '09:00').slice(0, 2)
+  },
+  set(hh) {
+    form.start = `${String(hh).padStart(2, '0')}:${startMinute.value}`
+  },
+})
+
+const startMinute = computed({
+  get() {
+    return normalizeHhmm(form.start, form.kind === 'deadline' ? '21:00' : '09:00').slice(3, 5)
+  },
+  set(mm) {
+    form.start = `${startHour.value}:${String(mm).padStart(2, '0')}`
+  },
+})
+
+const startPeriodHint = computed(() => {
+  const h = Number(startHour.value)
+  if (h < 6) return '凌晨'
+  if (h < 12) return '上午'
+  if (h < 14) return '中午'
+  if (h < 18) return '下午'
+  return '晚上'
+})
 
 /** 从「开始 / 结束」两个时间串算时长（小时），坏数据给 0。 */
 function durationOf(start, end) {
@@ -463,7 +542,7 @@ function addHours(date, hhmm, hours) {
   const later = new Date(baseUtc + Math.round(hours * 3600000))
   return `${later.getUTCFullYear()}-${pad(later.getUTCMonth() + 1)}-${pad(later.getUTCDate())}T${pad(
     later.getUTCHours(),
-  )}:${pad(later.getUTCMinutes())}:00`
+  )}:${pad(later.getUTCMinutes())}:00+08:00`
 }
 
 function formatFileSize(size) {
@@ -640,7 +719,7 @@ async function submit() {
     return
   }
   const normalizedStart = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`
-  const startTime = `${normalizedDate}T${normalizedStart}:00`
+  const startTime = `${normalizedDate}T${normalizedStart}:00+08:00`
   // 时长换算成结束时刻；活动型日程自动算结束时间，上完自动隐退
   const durationHours = !isDdl ? (Number(form.duration) > 0 ? Number(form.duration) : 1.5) : 0
   const endTime = !isDdl && durationHours > 0 ? addHours(normalizedDate, normalizedStart, durationHours) : null

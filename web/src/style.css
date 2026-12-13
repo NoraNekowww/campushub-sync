@@ -119,10 +119,7 @@ html.has-custom-bg #app {
   will-change: transform, opacity;
 }
 
-/* 视口外网格列渲染隔离（支持 00:00–24:00 动态全天高度） */
-.week-day-col {
-  contain: layout paint;
-}
+/* 不对周列设置 contain: paint，避免在 Chromium/WebView 中截断子元素 backdrop-filter 采样 */
 
 /* 划掉任务时的轻量流畅动效：纯 GPU 合成层 scaleX 动画，零重排重绘 */
 @keyframes strikeLine {
@@ -148,10 +145,8 @@ html.has-custom-bg #app {
 
 
 /* 卡片手势滑块硬件加速 */
-/* 确保日程滑动父级容器背景透明且不阻断 backdrop-filter 采样 */
+/* 确保日程滑动父级容器在静止态背景透明且不建立 Backdrop Root 阻断采样 */
 .swipe-pane {
-  will-change: transform;
-  transform: translateZ(0);
   border-radius: 1rem;
 }
 
@@ -159,111 +154,139 @@ html.has-custom-bg #app {
   border-radius: 1rem;
 }
 
-/* ------------------------------------------------------------ 物理光学磨砂高级材质 (Physically-Based Frosted Glass) */
+/* ------------------------------------------------------------ Win7 Aero 级物理通透晶莹玻璃材质 */
 html.frosted-glass-active,
 html.has-custom-bg {
-  /* 纯净高斯模糊核：全平台硬件加速，杜绝复合滤镜导致的 GPU 着色器崩溃丢弃 */
-  --phys-glass-blur: blur(24px);
+  /* 光学折射核：12px 单核高斯模糊，保留壁纸色斑与轮廓流动感，杜绝糊成单色白雾或复合 saturate 崩溃 */
+  --phys-glass-blur: blur(12px);
 
-  /* 物理漫透射亚克力雾化基底：真正通透清澈的物理磨砂玻璃，实时折射底层清晰壁纸 */
-  --phys-glass-bg-light: rgba(255, 255, 255, 0.22);
-  --phys-glass-bg-dark: rgba(15, 23, 42, 0.34);
+  /* 清透无白雾基底 */
+  --phys-glass-bg-light: rgba(255, 255, 255, 0.16);
+  --phys-glass-bg-dark: rgba(15, 23, 42, 0.28);
 
-  /* 菲涅尔切线边界（Fresnel Rim）：微米级晶体高光边界 */
-  --phys-glass-border-light: rgba(255, 255, 255, 0.65);
-  --phys-glass-border-dark: rgba(255, 255, 255, 0.18);
+  /* Win7 Aero 双层切割边界：外暗细轮廓 + 内白晶体倒角高光 */
+  --phys-glass-border-light: rgba(15, 23, 42, 0.16);
+  --phys-glass-border-dark: rgba(255, 255, 255, 0.22);
 
-  /* 物理光照模型：
-     1. 顶部迎光面镜面高光 (Specular Rim): inset 0 1px 0 0 rgba(...)
-     2. 内部次表面漫散射光 (Subsurface Ambient): inset 0 0 20px 0 rgba(...)
-     3. 几何接触微阴影 (Contact Shadow): 0 1px 2px 0 rgba(...)
-     4. 环境光遮蔽与悬浮漫散射阴影 (Ambient Occlusion): 0 12px 32px -8px rgba(...)
-  */
   --phys-glass-shadow-light:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
-    inset 0 0 20px 0 rgba(255, 255, 255, 0.16),
-    0 1px 2px 0 rgba(0, 0, 0, 0.04),
-    0 12px 32px -8px rgba(15, 23, 42, 0.10);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.90),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.50),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.24),
+    inset -1px 0 0 0 rgba(15, 23, 42, 0.06),
+    0 8px 24px -6px rgba(15, 23, 42, 0.22),
+    0 2px 6px -1px rgba(15, 23, 42, 0.10);
 
   --phys-glass-shadow-dark:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-    inset 0 0 20px 0 rgba(255, 255, 255, 0.04),
-    0 1px 2px 0 rgba(0, 0, 0, 0.35),
-    0 14px 38px -6px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.32),
+    0 12px 30px -6px rgba(0, 0, 0, 0.58);
 }
 
 /* 顶栏物理磨砂通透悬浮梁（严格限定仅作用于主顶栏，防止误伤弹窗/卡片内嵌 header） */
 html.frosted-glass-active header[data-testid="app-header"],
 html.has-custom-bg header[data-testid="app-header"] {
-  background-color: var(--phys-glass-bg-light) !important;
+  background-color: rgba(255, 255, 255, 0.18) !important;
   backdrop-filter: var(--phys-glass-blur) !important;
   -webkit-backdrop-filter: var(--phys-glass-blur) !important;
-  border-bottom: 1px solid var(--phys-glass-border-light) !important;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.65),
+    0 4px 18px -2px rgba(15, 23, 42, 0.10);
 }
 html.dark.frosted-glass-active header[data-testid="app-header"],
 html.dark.has-custom-bg header[data-testid="app-header"] {
-  background-color: var(--phys-glass-bg-dark) !important;
-  border-bottom: 1px solid var(--phys-glass-border-dark) !important;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25);
+  background-color: rgba(15, 23, 42, 0.30) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.08),
+    0 4px 20px -2px rgba(0, 0, 0, 0.32);
 }
 
 /* 底栏物理悬浮亚克力 Dock 岛（严格限定仅作用于主底栏） */
 html.frosted-glass-active nav[data-testid="bottom-nav"],
 html.has-custom-bg nav[data-testid="bottom-nav"] {
-  background-color: var(--phys-glass-bg-light) !important;
+  background-color: rgba(255, 255, 255, 0.18) !important;
   backdrop-filter: var(--phys-glass-blur) !important;
   -webkit-backdrop-filter: var(--phys-glass-blur) !important;
-  border-top: 1px solid var(--phys-glass-border-light) !important;
-  box-shadow: var(--phys-glass-shadow-light) !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    0 -4px 20px -2px rgba(15, 23, 42, 0.10) !important;
 }
 html.dark.frosted-glass-active nav[data-testid="bottom-nav"],
 html.dark.has-custom-bg nav[data-testid="bottom-nav"] {
-  background-color: var(--phys-glass-bg-dark) !important;
-  border-top: 1px solid var(--phys-glass-border-dark) !important;
-  box-shadow: var(--phys-glass-shadow-dark) !important;
+  background-color: rgba(15, 23, 42, 0.30) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    0 -6px 24px -4px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* 物理亚克力悬浮晶体卡片与日程卡片（高透实时磨砂玻璃，折射底层清晰背景，拒绝死白） */
+/* Win7 Aero 晶莹玻璃卡片：斜向 125° 镜面反光带 + 低透明透光基底 + 双层切割边 + Aero 文字光晕 */
 html.frosted-glass-active .card,
 html.has-custom-bg .card,
 html.frosted-glass-active article[data-testid="event-card"],
 html.has-custom-bg article[data-testid="event-card"] {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 60%, rgba(255, 255, 255, 0.22) 100%) !important;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.01) 52%,
+    rgba(255, 255, 255, 0.10) 100%
+  ) !important;
   backdrop-filter: var(--phys-glass-blur) !important;
   -webkit-backdrop-filter: var(--phys-glass-blur) !important;
   border: 1px solid var(--phys-glass-border-light) !important;
   box-shadow: var(--phys-glass-shadow-light) !important;
-  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.85), 0 1px 1px rgba(255, 255, 255, 0.90);
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 html.dark.frosted-glass-active .card,
 html.dark.has-custom-bg .card,
 html.dark.frosted-glass-active article[data-testid="event-card"],
 html.dark.has-custom-bg article[data-testid="event-card"] {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.42) 0%, rgba(15, 23, 42, 0.28) 100%) !important;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 34%,
+    rgba(15, 23, 42, 0.28) 52%,
+    rgba(15, 23, 42, 0.36) 100%
+  ) !important;
   border: 1px solid var(--phys-glass-border-dark) !important;
   box-shadow: var(--phys-glass-shadow-dark) !important;
-  text-shadow: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
-/* 重点日程列表卡片：统一琥珀暖金高透磨砂玻璃（与普通卡片共享同一单核模糊，避免切换着色器卡顿） */
+/* 重点日程列表卡片：清透琥珀金晶 Aero 玻璃 */
 html.frosted-glass-active article[data-testid="event-card"].is-important,
 html.has-custom-bg article[data-testid="event-card"].is-important {
-  background: linear-gradient(135deg, rgba(254, 243, 199, 0.42) 0%, rgba(251, 191, 36, 0.20) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.65) !important;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 251, 235, 0.46) 0%,
+    rgba(254, 243, 199, 0.18) 32%,
+    rgba(251, 191, 36, 0.08) 54%,
+    rgba(251, 191, 36, 0.16) 100%
+  ) !important;
+  border: 1px solid rgba(217, 119, 6, 0.42) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
-    inset 0 0 18px 0 rgba(255, 255, 255, 0.14),
-    0 6px 20px -4px rgba(245, 158, 11, 0.22) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.48),
+    0 8px 24px -6px rgba(245, 158, 11, 0.26) !important;
 }
 html.dark.frosted-glass-active article[data-testid="event-card"].is-important,
 html.dark.has-custom-bg article[data-testid="event-card"].is-important {
-  background: linear-gradient(135deg, rgba(120, 53, 15, 0.38) 0%, rgba(15, 23, 42, 0.32) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+  background: linear-gradient(
+    125deg,
+    rgba(251, 191, 36, 0.20) 0%,
+    rgba(120, 53, 15, 0.24) 45%,
+    rgba(15, 23, 42, 0.36) 100%
+  ) !important;
+  border: 1px solid rgba(251, 191, 36, 0.40) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 8px 24px -6px rgba(0, 0, 0, 0.50) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    0 10px 26px -6px rgba(0, 0, 0, 0.54) !important;
 }
 
 /* 确保日程滑动父级容器背景透明，不阻碍卡片磨砂透光 */
@@ -274,106 +297,144 @@ html.has-custom-bg .swipe-pane {
   background-color: transparent !important;
 }
 
-/* 仅对可视视口及邻近周列启用 GPU backdrop-filter，远端离屏列零模糊开销 */
+/* 仅对可视视口及邻近周列启用 10px 光学折射模糊，保留背景色块与边缘透视 */
 .week-col-in-view [data-testid="class-block"] {
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
 }
 
-/* 周课表普通课程卡片 (class-block) 纯物理光学高透磨砂玻璃材质：
-   1. 高透水晶玻璃：以斜向镜面高光与次表面内发光维持日间通透亮度，玻璃本体保持 14%-36% 透光，拒绝死白；
-   2. 菲涅尔物理切线高光反射微倒角白边 (Fresnel Rim)；
-   3. 顶部迎光面镜面反射 (Specular Rim)；
-   4. 单一纯净高斯模糊核 (blur(22px))，杜绝复合 saturate 导致 GPU 着色器崩溃 */
+/* 周课表普通课程卡片 (class-block)：Win7 Aero 晶莹悬浮玻璃质感（高透反光带 + 主题微染色 + 双层切割边） */
 [data-testid="class-block"]:not(.border-amber-300\/80):not(.is-important) {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.15) 55%, rgba(255, 255, 255, 0.25) 100%),
-    linear-gradient(135deg, rgb(var(--brand-300) / 0.28) 0%, rgb(var(--brand-500) / 0.14) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.80) !important;
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.44) 0%,
+      rgba(255, 255, 255, 0.16) 28%,
+      rgba(255, 255, 255, 0.03) 50%,
+      rgba(255, 255, 255, 0.01) 52%,
+      rgba(255, 255, 255, 0.10) 100%
+    ),
+    linear-gradient(135deg, rgb(var(--brand-400) / 0.16) 0%, rgb(var(--brand-600) / 0.10) 100%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.22) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 18px 0 rgba(255, 255, 255, 0.24),
-    0 4px 16px -2px rgba(15, 23, 42, 0.12) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.50),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px -4px rgba(15, 23, 42, 0.20) !important;
   color: #0f172a !important;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.92), 0 1px 1px rgba(255, 255, 255, 0.95);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
 }
 [data-testid="class-block"]:not(.border-amber-300\/80):not(.is-important):hover {
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    inset 0 0 20px 0 rgba(255, 255, 255, 0.28),
-    0 6px 20px -2px rgb(var(--brand-500) / 0.35) !important;
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.65),
+    0 8px 22px -4px rgb(var(--brand-500) / 0.38) !important;
 }
 html.dark [data-testid="class-block"]:not(.border-amber-300\/80):not(.is-important) {
   background:
-    linear-gradient(135deg, rgb(var(--brand-500) / 0.28) 0%, rgb(var(--brand-600) / 0.18) 100%),
-    rgba(15, 23, 42, 0.20) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.05) 35%,
+      rgba(15, 23, 42, 0.26) 52%,
+      rgba(15, 23, 42, 0.34) 100%
+    ),
+    linear-gradient(135deg, rgb(var(--brand-500) / 0.24) 0%, rgb(var(--brand-700) / 0.16) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
-    0 4px 16px -2px rgba(0, 0, 0, 0.45) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.30),
+    0 6px 18px -4px rgba(0, 0, 0, 0.52) !important;
   color: #f8fafc !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.90);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
 }
 html.dark [data-testid="class-block"]:not(.border-amber-300\/80):not(.is-important):hover {
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.35),
-    0 6px 20px -2px rgb(var(--brand-500) / 0.45) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+    0 8px 22px -4px rgb(var(--brand-500) / 0.48) !important;
 }
 
 /* 课程表自定义日程 / 待办 / 实验等带时段卡片 (border-amber-300/80) */
 [data-testid="class-block"].border-amber-300\/80:not(.is-important) {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.22) 100%),
-    linear-gradient(135deg, rgba(251, 191, 36, 0.26) 0%, rgba(245, 158, 11, 0.14) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.62) !important;
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.14) 30%,
+      rgba(255, 255, 255, 0.03) 52%,
+      rgba(255, 255, 255, 0.08) 100%
+    ),
+    linear-gradient(135deg, rgba(251, 191, 36, 0.22) 0%, rgba(245, 158, 11, 0.12) 100%) !important;
+  border: 1px solid rgba(180, 83, 9, 0.36) !important;
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 16px 0 rgba(255, 255, 255, 0.18),
-    0 4px 16px -2px rgba(245, 158, 11, 0.16) !important;
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.48),
+    0 6px 18px -4px rgba(245, 158, 11, 0.22) !important;
   color: #78350f !important;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.92), 0 1px 1px rgba(255, 255, 255, 0.95);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
 }
 html.dark [data-testid="class-block"].border-amber-300\/80:not(.is-important) {
   background:
-    linear-gradient(135deg, rgba(180, 83, 9, 0.28) 0%, rgba(146, 64, 14, 0.18) 100%),
-    rgba(24, 24, 27, 0.20) !important;
-  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.04) 35%,
+      rgba(15, 23, 42, 0.28) 54%,
+      rgba(15, 23, 42, 0.34) 100%
+    ),
+    linear-gradient(135deg, rgba(217, 119, 6, 0.24) 0%, rgba(146, 64, 14, 0.16) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.38) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
-    0 4px 16px -2px rgba(0, 0, 0, 0.45) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    0 6px 18px -4px rgba(0, 0, 0, 0.52) !important;
   color: #fef3c7 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.90);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
 }
 
-/* 重点课程 / 重点日程块 (is-important)：统一使用 .week-col-in-view 的 blur(22px)，高透琥珀金晶质感 */
+/* 重点课程 / 重点日程块 (is-important)：琥珀金晶 Aero 玻璃 */
 [data-testid="class-block"].is-important {
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.22) 100%),
-    linear-gradient(135deg, rgba(251, 191, 36, 0.44) 0%, rgba(245, 158, 11, 0.28) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.46) 0%,
+      rgba(255, 255, 255, 0.15) 30%,
+      rgba(255, 255, 255, 0.04) 52%,
+      rgba(255, 255, 255, 0.10) 100%
+    ),
+    linear-gradient(135deg, rgba(251, 191, 36, 0.36) 0%, rgba(245, 158, 11, 0.22) 100%) !important;
+  border: 1px solid rgba(180, 83, 9, 0.44) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 18px 0 rgba(255, 255, 255, 0.22),
-    0 4px 16px -2px rgba(245, 158, 11, 0.34) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.52),
+    0 6px 20px -4px rgba(245, 158, 11, 0.36) !important;
   color: #78350f !important;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.92), 0 1px 1px rgba(255, 255, 255, 0.95);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease !important;
 }
 [data-testid="class-block"].is-important:hover {
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    0 6px 18px -2px rgba(245, 158, 11, 0.50) !important;
+    0 8px 22px -4px rgba(245, 158, 11, 0.50) !important;
 }
 html.dark [data-testid="class-block"].is-important {
-  background: linear-gradient(135deg, rgba(180, 83, 9, 0.48) 0%, rgba(146, 64, 14, 0.38) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.35) !important;
+  background:
+    linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.05) 35%,
+      rgba(15, 23, 42, 0.24) 54%,
+      rgba(15, 23, 42, 0.32) 100%
+    ),
+    linear-gradient(135deg, rgba(217, 119, 6, 0.40) 0%, rgba(146, 64, 14, 0.28) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.44) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.20),
-    0 4px 14px -2px rgba(0, 0, 0, 0.45) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+    0 6px 18px -4px rgba(0, 0, 0, 0.52) !important;
   color: #fef3c7 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.90);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
 }
 
 /* 课程已过部分 / 正在上一半的过去进度遮罩层：纯半透斜纹，避免嵌套 backdrop-filter 叠加 */

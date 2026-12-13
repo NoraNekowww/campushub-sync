@@ -30,16 +30,15 @@ _STARTED_AT = time.time()
 async def app_version() -> JSONResponse:
     return JSONResponse(
         content={
-            "version": "3.1.0",
-            "tag": "v3.1.0",
-            "title": "CampusHub Android v3.1.0",
+            "version": "3.1.1",
+            "tag": "v3.1.1",
+            "title": "CampusHub Android v3.1.1",
             "download_url": "https://nzlab.online/schedule/CampusHub.apk",
             "github_download_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest/download/CampusHub.apk",
             "release_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest",
             "features": [
-                "课表过去课程改为截止到 7 天前：近 7 天内已上完的课程仍实时加载展示，7 天前课程停止渲染以节省性能",
-                "日程与 DDL 备注直接展示在线性列表卡片中，长备注自动折叠并支持点击展开/收起",
-                "全面屏 Edge-to-Edge 沉浸式适配：背景铺满挖孔区与底部手势条，交互元素自动避让安全区",
+                "修复新建下午活动可能串到上午的时区/12小时制选择与文本解析 Bug（全面改用显式 24 小时选择器与 +08:00 ISO 时间戳）",
+                "重构 Win7 Aero 级物理通透晶莹玻璃材质：解除 Backdrop Root 采样阻断、恢复锐利背景对照，加入斜向镜面反光带与双层切割倒角边",
             ],
         },
         headers={
