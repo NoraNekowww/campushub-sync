@@ -11,8 +11,8 @@
     >
       <form
         class="max-h-[90vh] w-full max-w-lg space-y-3.5 overflow-y-auto rounded-3xl p-5
-               border border-white/70 bg-white/65 dark:border-white/15 dark:bg-slate-900/68
-               backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_24px_60px_-12px_rgba(15,23,42,0.35)] [transform:translateZ(0)]"
+               border border-white/70 bg-white/90 dark:border-white/15 dark:bg-slate-900/90
+               backdrop-blur-2xl shadow-xl [transform:translateZ(0)]"
         data-testid="custom-event-editor"
         @submit.prevent="submit"
       >
@@ -109,33 +109,9 @@
           <div v-if="!form.undated" class="grid grid-cols-2 gap-2">
             <label class="block space-y-1 text-xs">
               <span class="text-slate-500 dark:text-slate-400">截止日期</span>
-              <input v-model="form.date" type="date" class="input" required data-testid="custom-date" />
+              <input v-model="form.date" type="date" class="input min-w-0 max-[375px]:px-1 max-[375px]:text-xs" required data-testid="custom-date" />
             </label>
-            <div class="block space-y-1 text-xs" data-testid="custom-deadline-time">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-slate-500 dark:text-slate-400">截止时间</span>
-                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">24h · {{ startPeriodHint }}</span>
-              </div>
-              <div class="flex items-center gap-1">
-                <select
-                  v-model="startHour"
-                  aria-label="截止小时（24小时制）"
-                  data-testid="custom-start-hour"
-                  class="input min-w-0 flex-1 !px-2 text-center font-mono"
-                >
-                  <option v-for="h in HOUR_OPTIONS" :key="h" :value="h">{{ h }} 时</option>
-                </select>
-                <span class="font-mono text-slate-400">:</span>
-                <select
-                  v-model="startMinute"
-                  aria-label="截止分钟"
-                  data-testid="custom-start-minute"
-                  class="input min-w-0 flex-1 !px-2 text-center font-mono"
-                >
-                  <option v-for="m in MINUTE_OPTIONS" :key="m" :value="m">{{ m }}</option>
-                </select>
-              </div>
-            </div>
+            <TimePicker v-model="form.start" label="截止时间" data-testid="custom-deadline-time" />
           </div>
 
         </div>
@@ -143,7 +119,7 @@
         <div v-else class="grid grid-cols-2 gap-2">
           <label class="block space-y-1 text-xs">
             <span class="text-slate-500 dark:text-slate-400">活动日期</span>
-            <input v-model="form.date" type="date" class="input" required data-testid="custom-date" />
+            <input v-model="form.date" type="date" class="input min-w-0 max-[375px]:px-1 max-[375px]:text-xs" required data-testid="custom-date" />
           </label>
           <label class="block space-y-1 text-xs">
             <span class="text-slate-500 dark:text-slate-400">地点（可空）</span>
@@ -153,31 +129,7 @@
 
         <!-- 课程/时间段活动模式下：开始时间与活动时长并排（待办 DDL 已在上面并排完，不重复出现） -->
         <div v-if="form.kind !== 'deadline'" class="grid grid-cols-2 gap-2">
-          <div class="block space-y-1 text-xs" data-testid="custom-activity-time">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-slate-500 dark:text-slate-400">开始时间</span>
-              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">24h · {{ startPeriodHint }}</span>
-            </div>
-            <div class="flex items-center gap-1">
-              <select
-                v-model="startHour"
-                aria-label="开始小时（24小时制）"
-                data-testid="custom-start-hour"
-                class="input min-w-0 flex-1 !px-2 text-center font-mono"
-              >
-                <option v-for="h in HOUR_OPTIONS" :key="h" :value="h">{{ h }} 时</option>
-              </select>
-              <span class="font-mono text-slate-400">:</span>
-              <select
-                v-model="startMinute"
-                aria-label="开始分钟"
-                data-testid="custom-start-minute"
-                class="input min-w-0 flex-1 !px-2 text-center font-mono"
-              >
-                <option v-for="m in MINUTE_OPTIONS" :key="m" :value="m">{{ m }}</option>
-              </select>
-            </div>
-          </div>
+          <TimePicker v-model="form.start" label="开始时间" data-testid="custom-activity-time" />
           <label class="block space-y-1 text-xs">
             <span class="text-slate-500 dark:text-slate-400">活动时长</span>
             <select
@@ -393,6 +345,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { Clock, FileText, GraduationCap, Paperclip, Pencil, RotateCcw, Sparkles, Upload, X } from 'lucide-vue-next'
+import TimePicker from './TimePicker.vue'
 import { api } from '../api'
 import { closeCustomEditor, removeCustomEvent, saveCustomEvent, state } from '../store'
 import { useBackHandler } from '../utils/backNavigation'
@@ -481,43 +434,6 @@ const removeLabel = computed(() => {
 })
 /* 下拉里能选的档位；反推时长时也往这些档位上靠，免得算出个 1.4999 选不中 */
 const DURATION_OPTIONS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 6, 8]
-const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
-const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
-
-function normalizeHhmm(value, fallback = '09:00') {
-  const m = String(value || '').trim().match(/^(\d{1,2}):(\d{2})/)
-  if (!m) return fallback
-  const h = Math.min(23, Math.max(0, Number(m[1])))
-  const min = Math.min(59, Math.max(0, Number(m[2])))
-  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
-}
-
-const startHour = computed({
-  get() {
-    return normalizeHhmm(form.start, form.kind === 'deadline' ? '21:00' : '09:00').slice(0, 2)
-  },
-  set(hh) {
-    form.start = `${String(hh).padStart(2, '0')}:${startMinute.value}`
-  },
-})
-
-const startMinute = computed({
-  get() {
-    return normalizeHhmm(form.start, form.kind === 'deadline' ? '21:00' : '09:00').slice(3, 5)
-  },
-  set(mm) {
-    form.start = `${startHour.value}:${String(mm).padStart(2, '0')}`
-  },
-})
-
-const startPeriodHint = computed(() => {
-  const h = Number(startHour.value)
-  if (h < 6) return '凌晨'
-  if (h < 12) return '上午'
-  if (h < 14) return '中午'
-  if (h < 18) return '下午'
-  return '晚上'
-})
 
 /** 从「开始 / 结束」两个时间串算时长（小时），坏数据给 0。 */
 function durationOf(start, end) {
@@ -713,7 +629,7 @@ async function submit() {
   const isUndated = form.kind === 'deadline' && form.undated
   const normalizedDate = String(form.date || '').trim() || todayKey()
   const rawStart = String(form.allDay ? '00:00' : (form.start || (isDdl ? '21:00' : '09:00'))).trim()
-  const timeMatch = rawStart.match(/^(\d{1,2}):(\d{2})/)
+  const timeMatch = rawStart.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate) || !timeMatch) {
     error.value = '请填写有效的日期和开始时间'
     return

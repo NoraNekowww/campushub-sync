@@ -218,15 +218,7 @@ export const state = reactive({
   /* 当前课表可视周次标签与居中状态 */
   weekLabel: '第 1 周',
   isCurrentWeekCentered: true,
-  /* 磨砂玻璃质感：默认关闭 'off'，保留纯净自然的轻量半透明质感 */
-  frostedGlassMode: (function () {
-    try {
-      return localStorage.getItem('campushub.frosted_glass_style') || 'off'
-    } catch (e) {
-      return 'off'
-    }
-  })(),
-  isFrostedActive: false,
+  frostedGlassMode: 'clear',
   systemInfo: { system: 'other', name: '通用系统', supportsBlur: false },
   /* 背景图配置：支持图床根据主题加载与自定义 URL、遮罩不透明度、模糊度 */
   backgroundConfig: readInitialBackgroundConfig(),
@@ -341,50 +333,21 @@ export function openSettingsSubpage(subpage = null) {
   state.settingsSubpage = subpage
 }
 
-/** 检测设备是否满足自动开启磨砂玻璃条件 (只要浏览器/WebView 支持 CSS backdrop-filter 即全量开启) */
-export function checkAutoFrostedSupport() {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-    return false
-  }
-  const supportsBlur = Boolean(
-    typeof CSS !== 'undefined' &&
-      CSS.supports &&
-      (CSS.supports('backdrop-filter', 'blur(10px)') || CSS.supports('-webkit-backdrop-filter', 'blur(10px)')),
-  )
-  return supportsBlur
-}
-
+// WebView 强退时本地存储可能尚未落盘，优先使用原生同步写入的偏好。
 export function initFrostedGlass() {
-  let stored = 'off'
-  try {
-    stored = localStorage.getItem(FROSTED_GLASS_KEY) || 'off'
-  } catch (e) {}
-  state.frostedGlassMode = stored
-  applyFrostedGlass(stored)
+  const { nativeVal, lsVal } = readDualJson('glass_style', FROSTED_GLASS_KEY)
+  applyFrostedGlass(nativeVal ?? lsVal)
 }
 
 export function setFrostedGlassMode(mode) {
-  const m = mode === 'on' ? 'on' : mode === 'off' ? 'off' : 'auto'
-  state.frostedGlassMode = m
-  try {
-    localStorage.setItem(FROSTED_GLASS_KEY, m)
-  } catch (e) {}
-  applyFrostedGlass(m)
+  applyFrostedGlass(mode)
+  writeDualJson('glass_style', FROSTED_GLASS_KEY, state.frostedGlassMode)
 }
 
 function applyFrostedGlass(mode) {
-  let active = false
-  if (mode === 'on') {
-    active = true
-  } else if (mode === 'off') {
-    active = false
-  } else {
-    // 'auto' 模式：安卓 15 以上或 iOS 自动开启
-    active = checkAutoFrostedSupport()
-  }
-  state.isFrostedActive = active
+  state.frostedGlassMode = ['soft', 'solid'].includes(mode) ? mode : 'clear'
   if (typeof document !== 'undefined') {
-    document.documentElement.classList.toggle('frosted-glass-active', active)
+    document.documentElement.dataset.glass = state.frostedGlassMode
   }
 }
 

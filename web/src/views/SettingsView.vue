@@ -197,6 +197,25 @@
             </div>
           </div>
 
+          <div class="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <h3 class="text-xs font-semibold">卡片质感</h3>
+            <div class="grid grid-cols-3 gap-1 rounded-2xl bg-slate-900/[0.06] p-1 dark:bg-white/10" role="group" aria-label="卡片质感">
+              <button
+                v-for="(label, mode) in { clear: '流光玻璃', soft: '柔雾', solid: '高对比' }"
+                :key="mode"
+                type="button"
+                class="rounded-xl py-2.5 text-xs font-medium"
+                :class="state.frostedGlassMode === mode ? 'bg-white text-brand-700 shadow-sm dark:bg-slate-700 dark:text-white' : ''"
+                :aria-pressed="state.frostedGlassMode === mode"
+                :data-glass-option="mode"
+                @click="setFrostedGlassMode(mode)"
+              >{{ label }}</button>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300">
+              {{ { soft: '柔化壁纸细节，让课表和日程更易读。', clear: '高透明度，边缘折射壁纸光影。', solid: '卡片使用不透明底色，适合复杂壁纸。' }[state.frostedGlassMode] }}
+            </p>
+          </div>
+
           <!-- 自定义背景图与本地持久化壁纸缓存 -->
           <div class="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
             <div class="flex items-center justify-between">
@@ -1011,6 +1030,7 @@ import {
   saveRegistrationSettings,
   setTheme,
   setThemeColor,
+  setFrostedGlassMode,
   setUserActive,
   setWeekAnchorMode,
   setWeekGridStyle,
@@ -1085,7 +1105,7 @@ const clientAppVersion = computed(() => {
       if (v) return String(v).trim().replace(/^v/i, '')
     } catch (e) {}
   }
-  return '3.1.1'
+  return '3.1.2'
 })
 
 const appVersionDisplay = clientAppVersion

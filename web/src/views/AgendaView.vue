@@ -3,7 +3,7 @@
     <!-- 列表模式切换：仅 DDL / 仅日程 / 含课表 / 历史归档（四等分铺满整行） -->
     <div class="pt-1">
       <div
-        class="flex items-center gap-0.5 rounded-xl border border-white/55 bg-white/30 p-0.5 text-xs shadow-2xs backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/40"
+        class="agenda-tabs flex items-center gap-0.5 rounded-full border p-1 text-[13px]"
         role="tablist"
         aria-label="日程展示模式"
       >
@@ -13,11 +13,11 @@
           type="button"
           role="tab"
           :aria-selected="agendaMode === tab.key"
-          class="min-w-0 flex-1 rounded-lg px-2.5 py-1 text-center font-medium transition-all"
+          class="min-w-0 flex-1 rounded-full px-1 py-2 text-center font-medium transition-all"
           :class="
             agendaMode === tab.key
-              ? 'bg-white text-brand-600 shadow-xs dark:bg-slate-700 dark:text-brand-300'
-              : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'bg-white/60 text-brand-700 shadow-sm dark:bg-white/20 dark:text-white'
+              : 'text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'
           "
           @click="setAgendaMode(tab.key)"
         >
@@ -51,7 +51,7 @@
     <section
       v-for="group in renderedGroups"
       :key="group.key"
-      class="space-y-2"
+      class="space-y-3"
       data-testid="day-group"
       :data-day="group.key"
     >

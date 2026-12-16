@@ -79,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_LAST_CACHE_CLEAR_VC = "last_cache_clear_vc";
     private static final Set<String> ALLOWED_STORE_KEYS = new HashSet<>(Arrays.asList(
             "events_cache",
+            "glass_style",
             "sync_queue",
             "deleted_ids",
             "completed_overrides",

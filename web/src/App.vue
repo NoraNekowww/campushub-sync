@@ -32,6 +32,7 @@
     <AuthGate v-if="showGate" />
 
     <template v-else>
+      <GlassOptics />
       <UpdateNotification />
 
       <AppHeader />
@@ -94,6 +95,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import GlassOptics from './components/GlassOptics.vue'
 import AppHeader from './components/AppHeader.vue'
 import AuthGate from './components/AuthGate.vue'
 import BottomNav from './components/BottomNav.vue'
@@ -128,7 +130,7 @@ const bgLayerStyle = computed(() => {
   const cfg = state.backgroundConfig || {}
   const rawOpacity = Number(cfg.opacity ?? 75) / 100
   const opacity = Math.max(0.75, rawOpacity).toFixed(2)
-  // 保持底层壁纸锐利清晰（默认 0px），让 Win7 Aero 玻璃卡片实时折射清晰的壁纸轮廓与光泽
+  // 保持底层壁纸锐利清晰（默认 0px），仅在卡片区域按用户偏好模糊
   const blurPx = Number(cfg.blur ?? 0)
   return {
     opacity,

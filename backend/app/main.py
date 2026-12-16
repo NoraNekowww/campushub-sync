@@ -149,15 +149,15 @@ def create_app() -> FastAPI:
     async def app_version() -> JSONResponse:
         return JSONResponse(
             content={
-                "version": "3.1.1",
-                "tag": "v3.1.1",
-                "title": "CampusHub Android v3.1.1",
+                "version": "3.1.2",
+                "tag": "v3.1.2",
+                "title": "CampusHub Android v3.1.2",
                 "download_url": "https://nzlab.online/schedule/CampusHub.apk",
                 "github_download_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest/download/CampusHub.apk",
                 "release_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest",
                 "features": [
-                    "修复新建下午活动可能串到上午的时区/12小时制选择与文本解析 Bug（全面改用显式 24 小时选择器与 +08:00 ISO 时间戳）",
-                    "重构 Win7 Aero 级物理通透晶莹玻璃材质：解除 Backdrop Root 采样阻断、恢复锐利背景对照，加入斜向镜面反光带与双层切割倒角边",
+                    "课表和日程默认使用高透流光玻璃，保留背景模糊和边缘折射，去掉文字光晕。在「设置 → 外观与壁纸」还可选柔雾或高对比。",
+                    "活动和待办改用 24 小时时间面板，支持点选、输入 1430 和一键选择 23:59。",
                 ],
             },
             headers={

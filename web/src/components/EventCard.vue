@@ -89,11 +89,11 @@ function releaseSwipe(closer) {
       >
       <!-- 左侧强调指示条（内嵌绝对定位，消除单边不对称 border-l-4 破坏卡片圆角导致的方角问题；加宽并饱满着色，杜绝低饱和禁用感） -->
       <span
-        class="pointer-events-none absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl transition-colors"
+        class="pointer-events-none absolute left-2 top-5 bottom-5 w-[3px] rounded-full transition-colors"
         :class="accentColor"
       />
       <!-- 内容层：将 opacity-60 加在内容层而非卡片外壳，彻底杜绝 Chromium/WebKit 将带 backdrop-filter 的半透明图层降级为直角方框的渲染 Bug -->
-      <div class="flex gap-3 p-3.5 pl-4 transition-opacity duration-200" :class="event.status === 'completed' ? 'opacity-55' : ''">
+      <div class="flex gap-2.5 px-5 py-4 transition-opacity duration-200" :class="event.status === 'completed' ? 'opacity-55' : ''">
         <!-- real checkbox for tickable events (deadlines & custom events) -->
         <label v-if="tickable" class="mt-0.5 shrink-0 cursor-pointer" :title="event.status === 'completed' ? '标记为未完成' : '标记为已完成'">
           <input
@@ -112,7 +112,7 @@ function releaseSwipe(closer) {
           <Circle
             v-else
             :size="20"
-            class="text-slate-300 transition-all duration-200 peer-focus-visible:text-brand-500 dark:text-slate-600"
+            class="text-slate-700/60 transition-all duration-200 peer-focus-visible:text-brand-500 dark:text-white/60"
             :class="ticking ? 'scale-90 text-brand-500' : 'scale-100'"
           />
         </label>
@@ -134,10 +134,10 @@ function releaseSwipe(closer) {
             class="pointer-events-none absolute left-0 top-[11px] h-[1.5px] w-full rounded-full bg-emerald-500/80 [transform:translateZ(0)] animate-strikethrough"
           />
 
-          <div class="flex items-start gap-2">
+          <div class="flex items-start gap-2 pr-8">
             <!-- 标题要能看全：长课名/长待办名换行显示，而不是被截成一行省略号 -->
             <h3
-              class="min-w-0 flex-1 break-words text-sm font-semibold leading-snug transition-all duration-300 flex items-center flex-wrap gap-1.5"
+              class="min-w-0 flex-1 break-words text-[16px] font-semibold leading-snug transition-all duration-300 flex items-center flex-wrap gap-1.5"
               :class="event.status === 'completed' ? 'line-through decoration-slate-400 text-slate-400 dark:text-slate-500' : ''"
             >
               <span>{{ event.title }}</span>
@@ -172,7 +172,7 @@ function releaseSwipe(closer) {
             class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700 font-medium dark:text-slate-300"
             data-testid="event-basics"
           >
-            <span class="inline-flex items-center gap-1 font-mono tracking-tight">
+            <span class="inline-flex items-center gap-1 tabular-nums tracking-tight">
               <Clock :size="12" class="text-slate-500 dark:text-slate-400 font-sans" />{{ timeLabel(event.start_time) }}-{{ endLabel }}
             </span>
             <span v-if="noteLocation" class="inline-flex items-center gap-1">
@@ -180,12 +180,12 @@ function releaseSwipe(closer) {
             </span>
             <!-- 折叠态也要能改：调课、换教室、加备注都从这里进 -->
             <button
-              class="inline-flex items-center gap-1 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400"
+              class="absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-white/20 dark:text-slate-300"
               :aria-label="`编辑：${event.title}`"
               data-testid="edit-custom-event"
               @click.stop="openCustomEditor(event)"
             >
-              <Pencil :size="12" />编辑
+              <Pencil :size="14" /><span class="sr-only">编辑</span>
             </button>
           </div>
 
@@ -199,7 +199,7 @@ function releaseSwipe(closer) {
             <span v-else-if="event.is_deadline" class="inline-flex items-center gap-1">
               <Clock :size="12" class="text-slate-500 dark:text-slate-400" />{{ deadlineLabel }}
             </span>
-            <span v-else class="inline-flex items-center gap-1 font-mono tracking-tight">
+            <span v-else class="inline-flex items-center gap-1 tabular-nums tracking-tight">
               <Clock :size="12" class="text-slate-500 dark:text-slate-400 font-sans" />{{ timeLabel(event.start_time) }}-{{ endLabel }}
               <span v-if="durationText" class="text-slate-600 dark:text-slate-400 font-sans">· {{ durationText }}</span>
             </span>
@@ -213,12 +213,12 @@ function releaseSwipe(closer) {
               {{ countdownInfo.text }}
             </span>
             <button
-              class="inline-flex items-center gap-1 text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400"
+              class="absolute -right-2 -top-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-white/20 dark:text-slate-300"
               :aria-label="`编辑：${event.title}`"
               data-testid="edit-custom-event"
               @click.stop="openCustomEditor(event)"
             >
-              <Pencil :size="12" />编辑
+              <Pencil :size="14" /><span class="sr-only">编辑</span>
             </button>
           </div>
 

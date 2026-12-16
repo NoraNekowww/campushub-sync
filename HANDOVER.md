@@ -1,26 +1,32 @@
-# CampusHub Sync — Agent 交接手册（v3.1.1）
+# CampusHub Sync — Agent 交接手册（v3.1.2）
 
-> **给接手开发的同学 / Agent**：这份文档是唯一入口。先确认环境（§0），再按 §4–§6 开发发布，动手前务必读完 §7「红线与已知坑」。
+> **给接手开发的同学 / Agent**：这份文档是唯一入口。先确认环境（§0），再按 §4–§6 开发发布，动手前务必读完 §5「红线与已知坑」。
 >
 > | 项 | 值 |
 > |---|---|
-> | 当前版本 | `v3.1.1`（Android `versionCode 106`，`sw.js` `campushub-v106`） |
-> | 下一版 | `v3.1.2`（versionCode `107`） |
+> | 当前版本 | `v3.1.2`（Android `versionCode 107`，`sw.js` `campushub-v107`） |
+> | 下一版 | `v3.1.3`（versionCode `108`） |
 > | 生产地址 | `https://nzlab.online/schedule/` |
 > | APK 直链 | `https://nzlab.online/schedule/CampusHub.apk` |
 > | 源码仓库 | `https://github.com/NoraNekowww/campushub-sync`（分支 `main`） |
 > | 本地工作区 | `E:\Agent_Workspace_Isolated\campussync` |
 > | VPS | `root@108.186.202.38`（SSH 若直连失败可走本地 Clash SOCKS5 `127.0.0.1:7897`） |
-> | 更新日期 | 2026-12-13 |
+> | 更新日期 | 2026-12-16 |
 
 ---
+
+### v3.1.2 变更与验证
+
+- 设置 → 外观与壁纸 → 卡片质感。默认流光玻璃，Chromium 使用 GlassOptics.vue 共享的 SVG 位移贴图折射边缘，其他引擎回退至 CSS 模糊。柔雾增强模糊，高对比关闭卡片透明和模糊。偏好通过 glass_style 双写。
+- TimePicker.vue 在活动和待办中复用，支持 24 小时网格、任意分钟数字输入和 23:59 快捷键。确认后才更新 HH:mm，提交仍使用 +08:00。
+- Vite 构建完成后运行 node web/tools/verify-v310.mjs 和 node web/tools/verify-v311.mjs（含本版回归）。打包前需手动将 web/dist 内容同步到 android/app/src/main/assets/web 并移除旧哈希资源。
 
 ## 0. 先跑起来：四条命令确认环境
 
 ```bash
 cd E:/Agent_Workspace_Isolated/campussync
 git status                                          # 应当干净
-curl -s https://nzlab.online/schedule/api/version   # 应当返回 "version":"3.0.0"
+curl -s https://nzlab.online/schedule/api/version   # 应当返回 "version":"3.1.2"
 cd web && node scripts/test_v300_scroll_and_persistence.mjs
 ```
 
@@ -189,7 +195,7 @@ cp app/build/outputs/apk/release/app-release.apk ../CampusHub.apk
 4. **教务抓取链路**：海外 VPS 直连天大 CAS 会超时（TCP timeout）；Android 客户端（无论在线还是离线模式）在 `TjuConnect.vue` 中统一优先走 `runNativeImport` 手机直连抓取 + `/api/tju/jw/local/parse`（+ 在线模式下 `POST /api/tju/import`），不要把在线模式切回纯服务端抓取。
 5. **课表交互与布局约定**：
    - `WeekView.vue` 采用 JS 单轴锁定（水平切换列 vs 竖直浏览 0:00–24:00），不要随意加回 `snap-x` CSS 或 `touch-action: none`（会与触摸锁定及点击触发冲突）。
-   - 课表无外层 `.card` 包裹、背景全屏高斯模糊；默认视图模式为「本周视图（周一在第一列）」，可选「今天在第三列」，入口位于「设置 → 外观与壁纸」。
+   - 课表无外层 `.card` 包裹、默认只在玻璃区域模糊，壁纸模糊度可单独调整；默认视图模式为「本周视图（周一在第一列）」，可选「今天在第三列」，入口位于「设置 → 外观与壁纸」。
    - DDL 实线热区（24px）需保持高于普通课程块（`z-20`）且可点击打开 `ClassDetail.vue` 进行编辑与划掉完成。
 6. **「无截止」可办事项与普通日程分离**：`is_undated=true` 仅由 `TodoQuickAdd.vue` 管理，禁止加回 `EventEditor.vue`。
 

@@ -12,8 +12,8 @@
     >
       <div
         class="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl p-5 transition-opacity
-               border border-white/70 bg-white/62 dark:border-white/15 dark:bg-slate-900/65
-               backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.88),0_24px_60px_-12px_rgba(15,23,42,0.35)] [transform:translateZ(0)]"
+               border border-white/70 bg-white/90 dark:border-white/15 dark:bg-slate-900/90
+               backdrop-blur-2xl shadow-xl [transform:translateZ(0)]"
       >
         <header class="flex items-start gap-2">
           <div class="min-w-0 flex-1">

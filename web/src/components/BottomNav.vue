@@ -1,15 +1,14 @@
 <template>
   <nav
     data-testid="bottom-nav"
-    class="fixed inset-x-0 bottom-0 z-30 border-t border-white/60 bg-white/70 backdrop-blur-xl
-           dark:border-white/10 dark:bg-slate-950/70 [transform:translateZ(0)]"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-30"
     :style="{
       paddingBottom: 'var(--safe-bottom, 0px)',
       paddingLeft: 'var(--safe-left, 0px)',
       paddingRight: 'var(--safe-right, 0px)',
     }"
   >
-    <div class="mx-auto flex max-w-3xl">
+    <div class="glass-dock pointer-events-auto flex items-center rounded-full p-1">
       <button
         v-for="tab in tabs"
         :key="tab.value"
@@ -17,15 +16,16 @@
         :data-tab="tab.value"
         :aria-current="state.view === tab.value ? 'page' : 'false'"
         :title="tab.label"
-        class="flex flex-1 items-center justify-center py-3 text-slate-400 transition-colors"
+        class="flex h-11 flex-1 items-center justify-center gap-1 rounded-full text-xs font-semibold transition-colors"
         :class="
           state.view === tab.value
-            ? '!text-brand-600 dark:!text-brand-400'
-            : 'hover:text-slate-600 dark:hover:text-slate-200'
+            ? 'bg-white/60 text-brand-700 shadow-sm dark:bg-white/20 dark:text-white'
+            : 'text-slate-800 dark:text-slate-100'
         "
         @click="state.view = tab.value"
       >
-        <component :is="tab.icon" :size="22" :stroke-width="state.view === tab.value ? 2.3 : 1.8" />
+        <component :is="tab.icon" :size="19" :stroke-width="state.view === tab.value ? 2.3 : 1.8" />
+        {{ tab.label }}
       </button>
     </div>
   </nav>

@@ -171,6 +171,22 @@ await check('toggleImportantEvent handles custom & TJU events, cloned refs, rapi
   assert(!nativeMem.has('important_ids'), 'clearAllLocalData must clear native important_ids')
 })
 
+await check('glass preference persists on Android and Web, including stale localStorage', () => {
+  store.setFrostedGlassMode('solid')
+  const key = 'campushub.frosted_glass_style'
+  assert(JSON.parse(lsMem.get(key)) === 'solid', 'localStorage did not persist mode')
+  assert(JSON.parse(nativeMem.get('glass_style')) === 'solid', 'missing native glass style')
+  lsMem.set(key, JSON.stringify('clear'))
+  store.initFrostedGlass()
+  assert(store.state.frostedGlassMode === 'solid', 'native mode must survive stale WebView state')
+  nativeMem.clear()
+  store.initFrostedGlass()
+  assert(store.state.frostedGlassMode === 'clear', 'web mode must survive reload')
+  lsMem.set(key, 'off')
+  store.initFrostedGlass()
+  assert(store.state.frostedGlassMode === 'clear', 'legacy value must fall back to clear')
+})
+
 await check('static CSS and template checks enforce GPU crash fixes & light-mode contrast tuning', () => {
   const styleCss = readFileSync(join(ROOT, 'src/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
   const appVue = readFileSync(join(ROOT, 'src/App.vue'), 'utf8')
@@ -188,9 +204,9 @@ await check('static CSS and template checks enforce GPU crash fixes & light-mode
   assert(styleCss.includes('nav[data-testid="bottom-nav"]'), 'nav glass must scope to data-testid="bottom-nav"')
   assert(!/(?:frosted-glass-active|has-custom-bg)\s+(?:header|nav)\s*[,{]/m.test(styleCss), 'must not apply glass to unscoped header/nav')
   assert(styleCss.includes('.week-col-in-view [data-testid="class-block"]'), 'blur must be viewport-scoped via .week-col-in-view')
-  assert(styleCss.includes('backdrop-filter: blur(10px)'), 'timetable glass cards must use optical blur(10px)')
-  assert(styleCss.includes('rgba(255, 255, 255, 0.44)'), 'light-mode Aero frosted card specular gradient missing')
-  assert(styleCss.includes('rgba(255, 255, 255, 0.42)'), 'light-mode Aero event card translucent specular gradient missing')
+  assert(styleCss.includes('backdrop-filter: var(--course-blur)'), 'course blur must follow the chosen style')
+  assert(!/text-shadow\s*:|linear-gradient\(125deg/i.test(styleCss), 'avoid text halos and diagonal highlights')
+  assert(styleCss.includes('--glass-opacity: 1;'), 'opaque card fallback missing')
   assert(!/\.week-day-col\s*\{[^}]*contain:\s*layout\s+paint/i.test(styleCss), '.week-day-col must not use contain: layout paint (breaks backdrop-filter)')
 
   assert(appVue.includes('!showGate.value'), 'App.vue must disable week-view blur while AuthGate is visible')

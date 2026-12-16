@@ -37,15 +37,16 @@ check('Afternoon custom activities (14:00, 15:30, 20:00) preserve exact afternoo
   }
 })
 
-check('EventEditor uses explicit 24h selects instead of native input[type="time"] and emits +08:00', () => {
+check('EventEditor uses explicit 24h picker instead of native input[type="time"] and emits +08:00', () => {
   const editorVue = readFileSync(join(ROOT, 'src/components/EventEditor.vue'), 'utf8')
   assert(!/type="time"/i.test(editorVue), 'EventEditor must not use native input[type="time"] (causes 12h AM/PM shift on Chinese WebView)')
-  assert(editorVue.includes('data-testid="custom-start-hour"'), 'EventEditor must expose 24h hour select')
-  assert(editorVue.includes('data-testid="custom-start-minute"'), 'EventEditor must expose minute select')
+  const picker = readFileSync(join(ROOT, 'src/components/TimePicker.vue'), 'utf8')
+  assert(editorVue.match(/<TimePicker v-model="form.start"/g)?.length === 2, 'both event types must use TimePicker')
+  assert(!/<select|type="time"/i.test(picker) && picker.includes('inputmode="numeric"'), 'picker needs numeric entry without dropdowns')
   assert(editorVue.includes('`${normalizedDate}T${normalizedStart}:00+08:00`'), 'EventEditor submit must emit explicit +08:00 offset')
 })
 
-check('Win7 Aero glass: no Backdrop Root blocking on EventCard at rest or week-day-col', () => {
+check('Glass: no Backdrop Root blocking on EventCard at rest or week-day-col', () => {
   const styleCss = readFileSync(join(ROOT, 'src/style.css'), 'utf8')
   const cardVue = readFileSync(join(ROOT, 'src/components/EventCard.vue'), 'utf8')
   const appVue = readFileSync(join(ROOT, 'src/App.vue'), 'utf8')
@@ -61,4 +62,4 @@ if (fails.length) {
   console.error(`FAIL (${fails.length}):\n` + fails.map((f) => `  - ${f}`).join('\n'))
   process.exit(1)
 }
-console.log(`PASS (${passed}/${passed}) — v3.1.1 afternoon time & Win7 Aero glass checks`)
+console.log(`PASS (${passed}/${passed}) — v3.1.1 afternoon time & Glass checks`)

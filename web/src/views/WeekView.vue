@@ -11,7 +11,7 @@
         <!-- 顶部吸顶星期栏：上下滑动浏览 0:00–24:00 时固定在顶栏下方，左右滑动与列完美硬件同步 -->
         <div
           ref="dayHeaderEl"
-          class="sticky top-0 z-30 grid border-b border-white/45 bg-white/20 backdrop-blur-md
+          class="week-day-strip sticky top-0 z-30 grid border-b border-white/45 bg-white/20 backdrop-blur-md
                  dark:border-white/15 dark:bg-slate-950/35"
           :style="gridStyle"
         >
@@ -75,7 +75,7 @@
                 :class="
                   hour === 8 || hour === 22
                     ? 'border-slate-300/70 dark:border-slate-700/80'
-                    : 'border-slate-200/50 dark:border-slate-800/55'
+                    : 'border-slate-200/30 dark:border-slate-400/15'
                 "
                 :style="{ top: pct(hour * 60) + '%' }"
               />
@@ -99,7 +99,7 @@
                   : 'border-l border-white/15 dark:border-white/5'
                 : day.isMonday
                   ? 'border-l-2 border-slate-300/75 dark:border-slate-700/80'
-                  : 'border-l border-slate-200/45 dark:border-slate-800/65',
+                  : 'border-l border-slate-200/25 dark:border-slate-400/15',
               day.isToday ? 'bg-brand-500/[0.06] dark:bg-brand-400/[0.06]' : '',
             ]"
             :style="{ height: `${gridHeight}px` }"
@@ -122,13 +122,11 @@
                 type="button"
                 data-testid="class-block"
                 :data-day="day.key"
-                class="absolute inset-x-0 overflow-hidden rounded-lg px-px py-1
+                class="absolute inset-x-px overflow-hidden rounded-lg px-px py-1
                        text-left text-[10px] leading-tight text-slate-800 transition-[transform,box-shadow,border-color] duration-150 hover:scale-[1.01]
                        dark:text-slate-100"
                 :class="[
-                  item.event.is_deadline
-                    ? 'border-amber-300/80 bg-amber-100/80 text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/20 dark:text-amber-100'
-                    : '',
+                  item.event.is_deadline ? 'is-deadline' : '',
                   isImportantEvent(item.event) ? 'is-important' : '',
                   itemProgress(day, item) >= 100 ? 'is-past-entirely' : '',
                   item.hasConflict ? 'animate-breathe-alternate' : '',
@@ -137,17 +135,17 @@
                 :aria-pressed="selectedEvent?.id === item.event.id"
                 @click="toggleSelect(item.event)"
               >
-                <span class="font-bold text-[9.5px] leading-[10.5px] line-clamp-2 select-none tracking-tight">
+                <span class="font-semibold text-[clamp(9px,2.42vw,11.5px)] leading-[13px] line-clamp-2 select-none tracking-tight">
                   <span v-if="isImportantEvent(item.event)" class="text-amber-500 font-extrabold mr-0.5">★</span>
                   {{ item.event.title }}
                 </span>
-                <span class="block whitespace-nowrap text-[8px] leading-[10px] font-mono font-medium tracking-tight opacity-90">
+                <span class="mt-0.5 block whitespace-nowrap text-[clamp(7.5px,2.1vw,10px)] leading-[11px] tabular-nums font-medium tracking-tight max-[350px]:tracking-[-0.45px]">
                   {{ item.timeText }}
                 </span>
                 <span
                   v-if="item.shortLocation"
                   data-testid="class-block-location"
-                  class="block truncate text-[8.5px] leading-[10px] font-semibold text-brand-700 dark:text-brand-300"
+                  class="block truncate text-[9.5px] leading-[12px] font-medium"
                   :title="item.event.location"
                 >
                   {{ item.shortLocation }}
@@ -236,9 +234,9 @@ const selectedId = ref(null)
 const scroller = ref(null)
 const dayHeaderEl = ref(null)
 
-/* 全屏视口高度测量：顶栏约 41px + 底栏约 47px = 88px，再扣减安全区 */
+/* 全屏视口高度测量：顶栏约 41px + 底栏约 76px = 117px，再扣减安全区 */
 const scrollerViewportStyle = {
-  height: 'calc(100dvh - 88px - var(--safe-top, 0px) - var(--safe-bottom, 0px))',
+  height: 'calc(100dvh - 117px - var(--safe-top, 0px) - var(--safe-bottom, 0px))',
 }
 
 const visibleBodyHeight = ref(560)
