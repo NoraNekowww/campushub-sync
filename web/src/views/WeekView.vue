@@ -236,7 +236,7 @@ const dayHeaderEl = ref(null)
 
 /* 全屏视口高度测量：顶栏约 41px + 底栏约 76px = 117px，再扣减安全区 */
 const scrollerViewportStyle = {
-  height: 'calc(100dvh - 117px - var(--safe-top, 0px) - var(--safe-bottom, 0px))',
+  height: 'calc(100dvh - 117px - var(--update-height, 0px) - var(--safe-top, 0px) - var(--safe-bottom, 0px))',
 }
 
 const visibleBodyHeight = ref(560)

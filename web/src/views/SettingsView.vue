@@ -1105,7 +1105,7 @@ const clientAppVersion = computed(() => {
       if (v) return String(v).trim().replace(/^v/i, '')
     } catch (e) {}
   }
-  return '3.1.2'
+  return '3.2.0'
 })
 
 const appVersionDisplay = clientAppVersion

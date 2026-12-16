@@ -9,7 +9,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 from .models import Event, EventStatus, Source
-from .timeutil import iso_local
+from .timeutil import iso_local, to_local
 
 
 class RecurrenceMeta(BaseModel):
@@ -82,7 +82,8 @@ class EventOut(BaseModel):
             all_day=event.all_day,
             local_override=event.local_override,
             hidden=bool(event.hidden),
-            updated_at=local(event.updated_at),  # type: ignore[arg-type]
+            # Keep subsecond precision for offline replay and rapid cross-device edits.
+            updated_at=to_local(event.updated_at, tz),  # type: ignore[arg-type]
             completed_at=local(event.completed_at),
             periods=_periods_from_raw(event.raw_dict()),
             teacher=_str_from_raw(event.raw_dict(), "teacher"),

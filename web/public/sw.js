@@ -11,7 +11,7 @@
  * Every path is derived from the registration scope, so one bundle works both
  * at `/` (local, Docker) and at `/schedule/` (nzlab.online).
  */
-const VERSION = 'campushub-v107'
+const VERSION = 'campushub-v108'
 const SHELL_CACHE = `${VERSION}-shell`
 const DATA_CACHE = `${VERSION}-data`
 const WALLPAPER_CACHE = 'campushub-wallpapers-v1'
@@ -117,6 +117,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith(API_PREFIX)) {
     const rest = url.pathname.slice(API_PREFIX.length)
+    if (rest === 'events/revision' || request.cache === 'no-store') return
     if (CACHEABLE_API.some((endpoint) => rest.startsWith(endpoint))) {
       event.respondWith(networkFirst(request, DATA_CACHE))
     }

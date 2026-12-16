@@ -1022,6 +1022,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (webView != null) {
             webView.onResume();
+            webView.evaluateJavascript("window.dispatchEvent(new Event('campushub-resume'))", null);
         }
     }
 

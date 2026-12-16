@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from datetime import datetime, timedelta
@@ -9,7 +10,7 @@ from typing import Any, Optional, Sequence, Union
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status as http_status
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -113,6 +114,25 @@ def list_events(
     )
 
 
+@router.get("/revision", summary="Check this account for timeline changes")
+def event_revision(
+    response: Response,
+    session: Session = Depends(get_session),
+    user: User = Depends(timeline_owner),
+) -> dict[str, str]:
+    # MAX(updated_at) alone misses backdated offline writes and removals.
+    rows = session.exec(
+        select(Event.id, Event.updated_at, Event.hidden)
+        .where(Event.user_id == user.id)
+        .order_by(Event.id)
+    )
+    digest = hashlib.blake2b(digest_size=16)
+    for event_id, modified, hidden in rows:
+        digest.update(f"{event_id}:{modified.isoformat()}:{int(hidden)}\n".encode())
+    response.headers["Cache-Control"] = "private, no-store"
+    return {"revision": digest.hexdigest(), "server_time": utcnow().isoformat()}
+
+
 @router.get("/{event_id}", response_model=EventOut)
 def get_event(
     event_id: str,
@@ -169,7 +189,7 @@ def _upsert_custom_event(
     attachments_json = json.dumps(payload.attachments, ensure_ascii=False) if payload.attachments else None
     if existing is not None:
         # 幂等去重 + LWW：重试队列重复投递同一 client_id 时，按最后修改时间裁决而不重复插新行
-        if as_aware(existing.updated_at) <= eff_updated:
+        if event_service.claim_event_update(session, existing, eff_updated):
             existing.title = payload.title.strip()
             existing.description = payload.description
             existing.start_time = cur_start
@@ -489,7 +509,7 @@ async def update_event(
     if payload.client_updated_at and owned.updated_at:
         client_ts = as_aware(payload.client_updated_at)
         server_ts = as_aware(owned.updated_at)
-        if client_ts and server_ts and client_ts < server_ts:
+        if client_ts and server_ts and client_ts <= server_ts:
             return EventOut.from_event(owned, tz=get_settings().timezone)
 
     start = as_stored(payload.start_time, assume=get_tz()) if payload.start_time else None
@@ -608,7 +628,7 @@ async def delete_event(
     if client_updated_at and owned.updated_at:
         c_ts = as_aware(client_updated_at)
         s_ts = as_aware(owned.updated_at)
-        if c_ts and s_ts and c_ts < s_ts:
+        if c_ts and s_ts and c_ts <= s_ts:
             return EventOut.from_event(owned, tz=get_settings().timezone)
 
     group_id = _recurrence_group_of(owned)

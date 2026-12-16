@@ -81,13 +81,15 @@ def test_external_status_updates_without_override():
 
 
 def test_prune_removes_old_events_only():
-    old = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+    old = now - timedelta(days=31)
+    recent = now - timedelta(days=29)
     with session_scope() as session:
         upsert_events(
             session,
             [
                 _task("陈旧 DDL", start=old, source_id="old"),
-                _task("新 DDL", start=datetime(2026, 10, 20, 0, 0, tzinfo=timezone.utc), source_id="new"),
+                _task("新 DDL", start=recent, source_id="new"),
             ],
         )
     with session_scope() as session:

@@ -1,11 +1,11 @@
-# CampusHub Sync — Agent 交接手册（v3.1.2）
+# CampusHub Sync — Agent 交接手册（v3.2.0）
 
 > **给接手开发的同学 / Agent**：这份文档是唯一入口。先确认环境（§0），再按 §4–§6 开发发布，动手前务必读完 §5「红线与已知坑」。
 >
 > | 项 | 值 |
 > |---|---|
-> | 当前版本 | `v3.1.2`（Android `versionCode 107`，`sw.js` `campushub-v107`） |
-> | 下一版 | `v3.1.3`（versionCode `108`） |
+> | 当前版本 | `v3.2.0`（Android `versionCode 108`，`sw.js` `campushub-v108`） |
+> | 下一版 | `v3.2.1`（versionCode `109`） |
 > | 生产地址 | `https://nzlab.online/schedule/` |
 > | APK 直链 | `https://nzlab.online/schedule/CampusHub.apk` |
 > | 源码仓库 | `https://github.com/NoraNekowww/campushub-sync`（分支 `main`） |
@@ -14,6 +14,14 @@
 > | 更新日期 | 2026-12-16 |
 
 ---
+
+### v3.2.0 变更与验证
+
+- 可见且联网的客户端每 4 秒检查同账号 /api/events/revision，恢复前台或联网时立即检查。变化后分页拉取日程和可办事项，带删除记录。两路均成功后才确认版本。离线模式不参与。
+- SQLite 条件更新按 client_updated_at 裁决，旧请求补传时保留原时间，时间相同保留已写入版本，未来时间最多允许超前 5 分钟。EventOut.updated_at 必须保留亚秒精度。不要把队列空跑后的已完成 Promise 留在 activeFlushPromise。
+- 更新横幅在应用顶栏下方，--update-height 随实际高度更新。课程结束用变淡表示，移除底部短横条。共用 .glass-panel 的表单随外观档位变化。
+- 生产前端构建后运行 py -3.12 web/tools/verify_v320.py，在临时数据库上用两个独立浏览器覆盖新建、缓存重启、离线冲突、完成和删除。后端用例见 backend/tests/test_event_revision.py。
+- 本次部署包括 backend/app/{main.py,schemas.py,api/events.py,api/status.py,services/events.py}，无需变更数据库表。
 
 ### v3.1.2 变更与验证
 
@@ -26,7 +34,7 @@
 ```bash
 cd E:/Agent_Workspace_Isolated/campussync
 git status                                          # 应当干净
-curl -s https://nzlab.online/schedule/api/version   # 应当返回 "version":"3.1.2"
+curl -s https://nzlab.online/schedule/api/version   # 应当返回 "version":"3.2.0"
 cd web && node scripts/test_v300_scroll_and_persistence.mjs
 ```
 

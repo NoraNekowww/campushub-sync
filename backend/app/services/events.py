@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 from typing import Optional, Sequence
 
+from sqlalchemy import update
 from sqlmodel import Session, col, func, select
 
 from ..models import Event, EventStatus, Source
@@ -95,7 +96,7 @@ def query_events(
     stmt = (
         select(Event)
         .where(*conditions)
-        .order_by(col(Event.start_time).asc(), col(Event.is_deadline).desc())
+        .order_by(col(Event.start_time).asc(), col(Event.is_deadline).desc(), col(Event.id))
         .limit(max(1, min(limit, 2000)))
         .offset(max(0, offset))
     )
@@ -111,7 +112,20 @@ def effective_updated_at(client_dt: Optional[datetime] = None) -> datetime:
     if aware is None:
         return now
     ceiling = now + timedelta(minutes=5)
-    return min(max(now, aware), ceiling)
+    # Network delay must not turn an old offline edit into a new mutation.
+    return min(aware, ceiling)
+
+
+def claim_event_update(session: Session, event: Event, timestamp: datetime) -> bool:
+    """Atomically order competing writers, including siblings in bulk edits."""
+    result = session.execute(
+        update(Event)
+        .where(col(Event.id) == event.id, col(Event.updated_at) < timestamp)
+        .values(updated_at=timestamp, local_override=True)
+        .execution_options(synchronize_session=False)
+    )
+    session.refresh(event)
+    return result.rowcount == 1
 
 
 def patch_event(
@@ -142,6 +156,9 @@ def patch_event(
     event = session.get(Event, event_id)
     if event is None:
         return None
+    target_ts = effective_updated_at(client_updated_at)
+    if client_updated_at is not None and not claim_event_update(session, event, target_ts):
+        return event
     changed = False
     if status is not None:
         next_status = EventStatus(status).value
@@ -193,8 +210,7 @@ def patch_event(
         event.is_undated = bool(is_undated)
         changed = True
 
-    target_ts = effective_updated_at(client_updated_at)
-    if changed or (client_updated_at is not None and as_aware(event.updated_at) < target_ts):
+    if changed:
         event.local_override = True
         event.updated_at = target_ts
         session.add(event)

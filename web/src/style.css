@@ -340,14 +340,31 @@ html.dark .class-past-overlay {
 [data-testid="class-block"].is-past-entirely > span {
   opacity: .72;
 }
-[data-testid="class-block"].is-past-entirely::before {
-  content: "";
-  position: absolute;
-  bottom: 5px;
-  left: calc(50% - 7px);
-  width: 14px;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: .35;
+
+/* One backdrop per sheet. Translucent controls let the same blurred wallpaper
+   show through without stacking a second filter on every input. */
+.glass-panel {
+  --panel-opacity: .36;
+  --panel-blur: blur(16px);
+  background: linear-gradient(150deg, var(--glass-glint), transparent 38%),
+    rgb(var(--glass-surface) / max(var(--glass-opacity), var(--panel-opacity)));
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--glass-edge);
+  border-top-color: rgb(255 255 255 / .56);
+  box-shadow: var(--glass-shadow), 0 16px 52px rgb(8 16 40 / .2);
+  overscroll-behavior: contain;
 }
+html.dark .glass-panel { --panel-opacity: .45; }
+html[data-glass="soft"] .glass-panel { --panel-opacity: .66; --panel-blur: blur(28px); }
+html[data-glass="solid"] .glass-panel { --panel-blur: none; }
+.glass-panel :is(.input,.btn-ghost) {
+  background-color: rgb(var(--glass-surface) / .48);
+  border-color: var(--glass-edge);
+  color: inherit;
+}
+.glass-panel .input:focus { border-color: rgb(var(--brand-500)); }
+.glass-panel :is(.text-slate-500,.text-slate-400) { color: #334155; }
+html.dark .glass-panel :is(.text-slate-500,.text-slate-400) { color: #e2e8f0; }
+.glass-panel .input::placeholder { color: #475569; }
+html.dark .glass-panel .input::placeholder { color: #bdc9d9; }

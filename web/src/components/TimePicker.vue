@@ -19,7 +19,7 @@
     <Teleport to="body">
       <dialog
         ref="panel"
-        class="m-auto max-w-none w-[min(24rem,94vw)] overflow-y-auto overscroll-contain rounded-3xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/45 dark:bg-slate-900 dark:text-slate-50"
+        class="glass-panel m-auto max-w-none w-[min(24rem,94vw)] overflow-y-auto overscroll-contain rounded-3xl p-0 text-slate-900 backdrop:bg-slate-950/25 dark:text-slate-50"
         :aria-label="label"
         data-testid="time-panel"
         @cancel.prevent="cancel"
@@ -62,7 +62,7 @@
                 v-for="choice in choices"
                 :key="choice"
                 type="button"
-                class="h-11 rounded-xl bg-slate-100 text-sm font-medium tabular-nums active:scale-95 dark:bg-slate-800"
+                class="h-11 rounded-xl bg-white/45 text-sm font-medium tabular-nums active:scale-95 dark:bg-white/10"
                 :data-hour="part === 0 ? choice : undefined"
                 :data-minute="part === 1 ? choice : undefined"
                 :aria-pressed="normalized.split(':')[part] === choice"

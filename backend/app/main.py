@@ -149,15 +149,15 @@ def create_app() -> FastAPI:
     async def app_version() -> JSONResponse:
         return JSONResponse(
             content={
-                "version": "3.1.2",
-                "tag": "v3.1.2",
-                "title": "CampusHub Android v3.1.2",
+                "version": "3.2.0",
+                "tag": "v3.2.0",
+                "title": "CampusHub Android v3.2.0",
                 "download_url": "https://nzlab.online/schedule/CampusHub.apk",
                 "github_download_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest/download/CampusHub.apk",
                 "release_url": "https://github.com/NoraNekowww/campushub-sync/releases/latest",
                 "features": [
-                    "课表和日程默认使用高透流光玻璃，保留背景模糊和边缘折射，去掉文字光晕。在「设置 → 外观与壁纸」还可选柔雾或高对比。",
-                    "活动和待办改用 24 小时时间面板，支持点选、输入 1430 和一键选择 23:59。",
+                    "同账号设备在前台自动检查日程变化，修复队列卡住与离线补传覆盖新修改的问题。",
+                    "统一新建待办、日程、时间选择和详情页的磨砂玻璃风格，去掉已结束课程底部短线，更新通知移到应用顶栏下方。",
                 ],
             },
             headers={

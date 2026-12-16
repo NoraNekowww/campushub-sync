@@ -3,13 +3,14 @@
     <!-- 顶部横幅提示 -->
     <Transition
       enter-active-class="transition duration-300 ease-out"
-      enter-from-class="-translate-y-4 opacity-0"
+      enter-from-class="opacity-0"
       leave-active-class="transition duration-200 ease-in"
       leave-to-class="-translate-y-2 opacity-0"
     >
       <aside
         v-if="showUpdateBanner"
-        class="border-b border-indigo-200 bg-indigo-50/95 px-4 py-2.5 backdrop-blur dark:border-indigo-800/60 dark:bg-indigo-950/90"
+        ref="banner"
+        class="relative z-10 border-b border-indigo-200 bg-indigo-50/95 px-4 py-2.5 backdrop-blur dark:border-indigo-800/60 dark:bg-indigo-950/90"
         data-testid="app-update-banner"
         role="region"
         aria-label="版本更新通知"
@@ -56,7 +57,7 @@
     >
       <div
         v-if="showModal"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 px-4"
         :style="{
           paddingTop: 'calc(1rem + var(--safe-top, 0px))',
           paddingBottom: 'calc(1rem + var(--safe-bottom, 0px))',
@@ -65,7 +66,7 @@
         role="dialog"
         aria-modal="true"
       >
-        <div class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-900/10 dark:bg-slate-900 dark:ring-slate-100/10 animate-fade-up">
+        <div class="glass-panel w-full max-w-md max-h-full overflow-y-auto rounded-3xl p-5">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-950/50 dark:text-brand-400">
@@ -87,7 +88,7 @@
             </button>
           </div>
 
-          <div class="my-4 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 space-y-2">
+          <div class="my-4 rounded-xl bg-white/40 p-3.5 text-xs text-slate-600 dark:bg-slate-800/50 dark:text-slate-300 space-y-2">
             <div class="font-medium text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
               <Sparkles :size="14" class="text-amber-500" />
               <span>{{ latestRelease?.title || '本次更新内容' }}</span>
@@ -104,7 +105,7 @@
             </p>
           </div>
 
-          <div class="flex items-center justify-between gap-2.5 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
             <button
               type="button"
               class="btn-ghost !px-3 !py-2 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
@@ -113,7 +114,7 @@
               <BellOff :size="13" class="mr-1" />
               不再提示此版本
             </button>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 class="btn-ghost !px-3 !py-2 text-xs"
@@ -138,14 +139,30 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { BellOff, Download, Rocket, Sparkles, X } from 'lucide-vue-next'
 import { API_BASE, api } from '../api'
 import { useBackHandler } from '../utils/backNavigation'
 
-const CURRENT_VERSION = '3.1.2'
+const CURRENT_VERSION = '3.2.0'
 const DISMISSED_KEY = 'campushub.dismissed_update'
 const POPUP_SEEN_KEY = 'campushub.popup_seen_version'
+
+// The app header already includes the Android status-bar inset. Put the
+// banner below it and reserve its measured height for small screens.
+const banner = ref(null)
+watch(banner, (el, _, onCleanup) => {
+  if (!el) return
+  const root = document.documentElement.style
+  const measure = () => root.setProperty('--update-height', el.offsetHeight + 'px')
+  const observer = new ResizeObserver(measure)
+  observer.observe(el)
+  measure()
+  onCleanup(() => {
+    observer.disconnect()
+    root.removeProperty('--update-height')
+  })
+})
 
 const latestRelease = ref(null)
 const bannerDismissed = ref(false)

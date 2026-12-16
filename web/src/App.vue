@@ -33,9 +33,8 @@
 
     <template v-else>
       <GlassOptics />
-      <UpdateNotification />
-
       <AppHeader />
+      <UpdateNotification />
 
       <main
         class="relative z-10"

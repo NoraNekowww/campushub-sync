@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="event"
-      class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-950/35 backdrop-blur-md animate-fade-in"
+      class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-950/15 dark:bg-slate-950/30 animate-fade-in"
       :style="{
         paddingTop: 'calc(1rem + var(--safe-top, 0px))',
         paddingBottom: 'calc(1rem + var(--safe-bottom, 0px))',
@@ -11,9 +11,8 @@
       @click.self="close"
     >
       <div
-        class="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-3xl p-5 transition-opacity
-               border border-white/70 bg-white/90 dark:border-white/15 dark:bg-slate-900/90
-               backdrop-blur-2xl shadow-xl [transform:translateZ(0)]"
+        class="glass-panel max-h-full w-full max-w-lg overflow-y-auto rounded-3xl p-5 transition-opacity
+               backdrop-blur-2xl"
       >
         <header class="flex items-start gap-2">
           <div class="min-w-0 flex-1">

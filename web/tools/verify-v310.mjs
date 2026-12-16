@@ -214,6 +214,12 @@ async function main() {
     throw e
   }
 
+  const noPullHandle = await page.evaluate(() => {
+    const past = document.querySelector('[data-testid="class-block"].is-past-entirely')
+    return past && getComputedStyle(past, '::before').content === 'none'
+  })
+  check('已结束课程无下拉手柄', noPullHandle)
+
   // 1. Safe-area & background continuity check
   const layout = await page.evaluate(() => {
     const header = document.querySelector('header[data-testid="app-header"]')

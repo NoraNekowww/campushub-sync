@@ -13,14 +13,23 @@ const OFFLINE_KEY = 'campushub.offlineMode'
 
 /** 服务端与本机时钟偏差估计（ms）：serverTime - Date.now()，消除手机时钟慢导致的 LWW 倒流 */
 let serverClockOffsetMs = 0
+let calibratedAt = 0
 export function getServerClockOffsetMs() {
   return serverClockOffsetMs
 }
-export function noteServerTime(raw) {
+export function noteServerTime(raw, sentAt = null) {
   if (!raw) return
   const parsed = new Date(raw).getTime()
   if (Number.isFinite(parsed) && parsed > 1700000000000) {
-    serverClockOffsetMs = parsed - Date.now()
+    const now = Date.now()
+    // HTTP Date has only whole seconds. Prefer the API clock and half the RTT.
+    if (sentAt != null) {
+      if (now - sentAt > 3000) return
+      calibratedAt = now
+      serverClockOffsetMs = parsed - Math.round((sentAt + now) / 2)
+    } else if (now - calibratedAt > 60000) {
+      serverClockOffsetMs = parsed - now
+    }
   }
 }
 
@@ -253,7 +262,13 @@ export const api = {
   health: () => request('/health'),
   status: () => request('/status'),
   config: () => request('/config'),
-  events: (params) => request(`/events${qs(params)}`),
+  events: (params) => request(`/events${qs(params)}`, { cache: 'no-store' }),
+  eventRevision: async () => {
+    const sentAt = Date.now()
+    const result = await request('/events/revision', { cache: 'no-store', timeoutMs: 6000, retries: 0 })
+    noteServerTime(result.server_time, sentAt)
+    return result.revision
+  },
   patchEvent: (id, patch) => request(`/events/${id}`, { method: 'PATCH', body: patch }),
   createEvent: (payload) => request('/events', { method: 'POST', body: payload }),
   deleteEvent: (id, params = {}) => request(`/events/${id}${qs(params)}`, { method: 'DELETE' }),

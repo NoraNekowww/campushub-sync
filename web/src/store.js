@@ -71,6 +71,8 @@ const importantEventMap = reactive(readInitialImportantMap())
 export function isImportantEvent(eventOrId) {
   if (!eventOrId) return false
   const id = typeof eventOrId === 'string' ? eventOrId : eventOrId?.id
+  // A custom event's priority is replicated. A stale local star must not mask a remote unstar.
+  if (eventOrId?.source === 'custom' && eventOrId.priority != null) return eventOrId.priority === 1
   if (id && importantEventMap[id]) return true
   if (typeof eventOrId === 'object' && eventOrId?.priority === 1) return true
   return false
@@ -652,7 +654,9 @@ function unrecordCompletedOverride(id) {
 /** 离线待同步操作队列管理（双写至 Android 原生原子文件，退应用绝不丢失） */
 function getSyncQueue() {
   if (!syncQueueCache) {
-    syncQueueCache = readSyncQueueDual(SYNC_QUEUE_KEY)
+    syncQueueCache = readSyncQueueDual(SYNC_QUEUE_KEY).map((item, index) =>
+      item._qid ? item : { ...item, _qid: 'legacy_' + index + '_' + Date.now() },
+    )
   }
   return [...syncQueueCache]
 }
@@ -745,7 +749,12 @@ export async function flushSyncQueue() {
     flushAgainRequested = true
     return activeFlushPromise
   }
+  // An empty async IIFE finishes synchronously. Assigning its resolved promise
+  // after finally ran used to pin the queue indefinitely on warm Android starts.
+  if (!getSyncQueue().length) return
+  const generation = accountGeneration
   activeFlushPromise = (async () => {
+    await Promise.resolve()
     const tempIdMap = new Map()
     try {
       do {
@@ -754,11 +763,18 @@ export async function flushSyncQueue() {
         if (!queue.length) break
         const processedQids = new Set(queue.map((q) => q._qid).filter(Boolean))
         const remaining = []
+        const uncreated = new Set()
         for (const item of queue) {
+          if (generation !== accountGeneration || state.offlineMode) return
+          if (uncreated.has(item.id)) {
+            remaining.push(item)
+            continue
+          }
           const resolvedId = item.id && tempIdMap.has(item.id) ? tempIdMap.get(item.id) : item.id
           try {
             if (item.type === 'create') {
               const res = await api.createEvent(item.payload)
+              if (generation !== accountGeneration) return
               // 服务器确认创建成功：支持单事件与重复事件批量返回
               if (res && item.temp_id) {
                 if (Array.isArray(res.items) && res.items.length > 0) {
@@ -810,6 +826,7 @@ export async function flushSyncQueue() {
                 continue
               }
               const serverEv = await api.patchEvent(resolvedId, item.payload)
+              if (generation !== accountGeneration) return
               const idx = state.events.findIndex((e) => e.id === resolvedId || e.id === item.id)
               const localCurrent = idx >= 0 ? state.events[idx] : null
               const canApplyResult = !localCurrent || shouldApplySyncedPatchResult(localCurrent, item.payload?.client_updated_at)
@@ -837,17 +854,22 @@ export async function flushSyncQueue() {
             if (e instanceof ApiError && (e.status === 400 || e.status === 404 || e.status === 422)) {
               console.warn('同步队列丢弃无效操作:', item.type, resolvedId, e.message)
             } else {
+              if (item.type === 'create') {
+                for (const id of item.temp_ids || [item.temp_id]) uncreated.add(id)
+              }
               remaining.push(resolvedId !== item.id ? { ...item, id: resolvedId } : item)
             }
           }
         }
+        if (generation !== accountGeneration) return
         // 合并请求期间新入队的操作，避免直接 clearSyncQueue 误删并发写入的日程
         try {
           const latestQueue = getSyncQueue()
           const newlyAppended = latestQueue
             .filter((q) => !q._qid || !processedQids.has(q._qid))
             .map((q) => (q.id && tempIdMap.has(q.id) ? { ...q, id: tempIdMap.get(q.id) } : q))
-          const nextQueue = [...remaining, ...newlyAppended]
+          const stillQueued = new Set(latestQueue.map(q => q._qid))
+          const nextQueue = [...remaining.filter(q => stillQueued.has(q._qid)), ...newlyAppended]
           saveSyncQueue(nextQueue)
           if (newlyAppended.length > 0) {
             flushAgainRequested = true
@@ -869,6 +891,20 @@ function saveUserCache(user) {
   }
 }
 
+let accountGeneration = 0
+let refreshSequence = 0
+
+async function fetchEventWindow(params) {
+  const first = await api.events(params)
+  const items = [...(first.items || [])]
+  while (items.length < first.total) {
+    const page = await api.events({ ...params, offset: items.length })
+    if (!page.items?.length) throw new Error('日程列表已变化，请重试')
+    items.push(...page.items)
+  }
+  return items
+}
+
 export async function refresh({ silent = false } = {}) {
   // 离线模式：不联网，直接以本机数据渲染
   if (state.offlineMode) return
@@ -876,26 +912,19 @@ export async function refresh({ silent = false } = {}) {
   if (!silent && (!state.events || state.events.length === 0)) {
     state.loading = true
   }
+  const generation = accountGeneration
+  const sequence = ++refreshSequence
   try {
     const params = fetchParams()
-    const [payload, undatedPayload] = await Promise.all([
-      api.events(params),
-      api.events({
-        undated: true,
-        include_hidden: true,
-        limit: 2000,
-        source: state.source === 'all' ? undefined : state.source,
-      }).catch((err) => {
-        if (isAuthError(err)) throw err
-        return { items: [] }
-      }),
+    const [datedItems, undatedItems] = await Promise.all([
+      fetchEventWindow(params),
+      fetchEventWindow({ undated: true, include_hidden: true, limit: 2000, source: params.source }),
     ])
+    if (generation !== accountGeneration || sequence !== refreshSequence || state.offlineMode) return false
     const deletedMap = getDeletedEventIds()
     const completedOverrides = getCompletedOverrides()
     const queuedSnapshot = getSyncQueue()
     const pendingIds = getPendingSyncIdSet(queuedSnapshot)
-    const datedItems = payload?.items || []
-    const undatedItems = undatedPayload?.items || []
     const rawItems = [...datedItems, ...undatedItems]
 
     const { activeEvents, nextDeletedMap } = reconcileEventCollections({
@@ -907,7 +936,7 @@ export async function refresh({ silent = false } = {}) {
       windowStartKey: params.start_date,
       windowEndKey: params.end_date,
       queriedUndated: true,
-      serverWindowComplete: datedItems.length < (params.limit || 2000) && state.source === 'all',
+      serverWindowComplete: state.source === 'all',
     })
 
     saveDeletedEventIdsMap(nextDeletedMap)
@@ -947,7 +976,7 @@ export async function refresh({ silent = false } = {}) {
         }
       }
     }
-    if (enqueuedMissing || getSyncQueue().length > 0) {
+    if (enqueuedMissing || (!checkingRevision && getSyncQueue().length > 0)) {
       flushSyncQueue().catch(() => {})
     }
 
@@ -957,7 +986,9 @@ export async function refresh({ silent = false } = {}) {
     state.lastUpdated = new Date()
     saveEventsCache(state.events, state.total)
     autoExpireEndedCustomTasks()
+    return true
   } catch (error) {
+    if (generation !== accountGeneration || sequence !== refreshSequence) return false
     if (isAuthError(error)) {
       state.authRequired = true
       state.error = ''
@@ -967,7 +998,7 @@ export async function refresh({ silent = false } = {}) {
       }
     }
   } finally {
-    state.loading = false
+    if (sequence === refreshSequence) state.loading = false
   }
 }
 
@@ -1815,6 +1846,8 @@ export async function restoreEvent(id, title = '', snapshot = null) {
 }
 
 export function clearAllLocalData() {
+  accountGeneration++
+  lastRevision = null
   try {
     localStorage.clear()
     sessionStorage.clear()
@@ -1897,6 +1930,10 @@ export const isAdmin = () => Boolean(state.user?.is_admin) || Boolean(state.view
 
 export async function runSync() {
   if (state.syncing) return
+  if (state.offlineMode) {
+    notify('当前为本地模式，登录同一账号后可跨设备同步', 'info')
+    return
+  }
   state.syncing = true
   try {
     // 1. 优先将本地累积的待提交修改（如划掉的任务）刷入服务器
@@ -1905,7 +1942,12 @@ export async function runSync() {
     await Promise.all([refresh({ silent: true }), loadStatus(), loadConfig()])
     // 3. 触发后端连接器后台同步（带 30s 宽裕超时）
     const outcome = await api.sync()
-    await refresh({ silent: true })
+    const refreshed = await refresh({ silent: true })
+    if (!refreshed || getSyncQueue().length) {
+      notify('部分日程尚未同步，将在联网后重试', 'warn')
+      lastRevision = null
+      return
+    }
     const summary = `新增 ${outcome.created ?? 0} · 更新 ${outcome.updated ?? 0} · 清理 ${outcome.pruned ?? 0}`
     notify(outcome.ok === false ? `同步部分完成：${summary}` : `同步完成：${summary}`, outcome.ok === false ? 'warn' : 'ok')
   } catch (error) {
@@ -1952,7 +1994,7 @@ export async function toggleCompleted(event) {
   const qid = appendSyncQueue({ type: 'patch', id: target.id, payload: patchPayload })
 
   // 临时本地 id 尚未落库时，走队列串行等待 create 返回真实 id 后再回写 PATCH
-  if (String(target.id || '').startsWith('local_')) {
+  if (isMobileNativeApp() || target._pending_create || String(target.id || '').startsWith('local_')) {
     flushSyncQueue().catch(() => {})
     return
   }
@@ -1963,6 +2005,7 @@ export async function toggleCompleted(event) {
     removeSyncQueueItem(qid)
     // 只有期间没有更新的本地再次操作时，才对齐服务器时间戳（保留单调高水位，防并发在途旧 GET 覆盖）
     if (shouldApplySyncedPatchResult(target, nowIso)) {
+      unrecordCompletedOverride(target.id)
       const alignedMs = Math.max(nowMs, parseTimestampMs(updated?.updated_at))
       const alignedIso = new Date(alignedMs).toISOString()
       Object.assign(target, updated, {
@@ -2214,14 +2257,56 @@ export function filterEvents(events = state.events, options = {}) {
   })
 }
 
+let lastRevision = null
+let checkingRevision = false
+let retryAfter = 0
+let failureDelay = 0
+
+// Only compare metadata while idle. A changed revision is acknowledged after
+// both dated and undated requests succeed, never after a partial/offline read.
+export async function checkTimeline({ resume = false } = {}) {
+  if (checkingRevision || state.syncing || state.offlineMode || !state.online ||
+      !state.accountsReady || state.authRequired || state.forceAuth ||
+      (typeof document !== 'undefined' && document.hidden) ||
+      (!resume && Date.now() < retryAfter)) return
+  const generation = accountGeneration
+  checkingRevision = true
+  try {
+    const queue = getSyncQueue()
+    if (queue.length) {
+      // Web writes also have an immediate request. Give it time to acknowledge.
+      if (!resume && Date.now() - queue[0].timestamp < 4000) return
+      await flushSyncQueue()
+      lastRevision = null
+    }
+    if (generation !== accountGeneration || state.offlineMode) return
+    const revision = await api.eventRevision()
+    if (!revision || generation !== accountGeneration || state.offlineMode) return
+    const key = [state.user?.id, state.source, todayKey(), revision].join(':')
+    if (key !== lastRevision) {
+      if (!(await refresh({ silent: true }))) return
+      if (generation === accountGeneration && !getSyncQueue().length) lastRevision = key
+    }
+    failureDelay = retryAfter = 0
+  } catch {
+    failureDelay = Math.min(60000, failureDelay ? failureDelay * 2 : 8000)
+    retryAfter = Date.now() + failureDelay
+  } finally {
+    checkingRevision = false
+  }
+}
+
 export function initConnectivity() {
   if (typeof window === 'undefined') return
+  const resume = () => checkTimeline({ resume: true })
+  window.setInterval(() => checkTimeline(), 4000)
+  window.addEventListener('pageshow', resume)
+  window.addEventListener('focus', resume)
+  window.addEventListener('campushub-resume', resume)
   window.addEventListener('online', () => {
     state.online = true
     notify('网络已恢复，正在刷新', 'ok')
-    flushSyncQueue()
-      .then(() => refresh({ silent: true }))
-      .catch(() => refresh({ silent: true }))
+    resume()
   })
   window.addEventListener('offline', () => {
     state.online = false
@@ -2236,6 +2321,7 @@ export function initConnectivity() {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') persistOnLeave()
+      else resume()
     })
   }
   window.addEventListener('pagehide', persistOnLeave)
